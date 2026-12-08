@@ -1349,4 +1349,3 @@ function ImageGallery(e) {
     ],
   });
 }
-

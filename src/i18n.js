@@ -73,4 +73,3 @@ let translations =
     REQUEST_FAILED: 1004,
     OUTSIDE_GAME: 1005,
   };
-

@@ -1369,4 +1369,3 @@ function uP() {
 function uk(e) {
   return e instanceof Element && null !== e.closest('[data-carousel-gesture-ignore="true"]');
 }
-

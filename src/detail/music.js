@@ -445,4 +445,3 @@ function pf(e) {
 let pd = {
   "--ratio-padding": "".concat(100 / iI.vp, "%"),
 };
-

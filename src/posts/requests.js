@@ -10,4 +10,3 @@ async function addFavorite(e, t) {
 async function removeFavorite(e) {
   return window.channel.change(e, false);
 }
-

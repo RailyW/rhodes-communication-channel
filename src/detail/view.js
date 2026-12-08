@@ -795,4 +795,3 @@ function PostDetail(e) {
     document.body,
   );
 }
-

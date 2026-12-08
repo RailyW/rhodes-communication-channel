@@ -357,4 +357,3 @@ function sX(e) {
     variant: "card",
   });
 }
-

@@ -143,4 +143,3 @@ function categoryReducer(e, t) {
       });
   }
 }
-
