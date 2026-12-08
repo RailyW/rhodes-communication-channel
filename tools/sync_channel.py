@@ -1,11 +1,39 @@
-"""第二步：从标准输入接收频道访问令牌，主动拉取完整的在线快照。"""
+"""手动输入频道访问令牌，主动拉取完整的在线快照。"""
 import json
 import sys
 import time
 from urllib.parse import urlencode, urlsplit
 
-from get_channel_token import API, request
+from getpass import getpass
+from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.error import HTTPError, URLError
 import update
+
+
+API = 'https://ak-webview.hypergryph.com/sub-server/communication-channel/api/'
+
+
+class NoRedirect(HTTPRedirectHandler):
+    """凭据仅发给官方频道，不跟随重定向。"""
+    def redirect_request(self, *args):
+        return None
+
+
+def request(endpoint, bearer):
+    """访问固定频道接口，错误信息不输出请求、凭据或用户信息。"""
+    headers = {'Accept': 'application/json'}
+    headers['Authorization'] = 'Bearer ' + bearer
+    req = Request(API + endpoint, headers=headers)
+    try:
+        with build_opener(NoRedirect).open(req, timeout=15) as res:
+            packet = json.load(res)
+    except HTTPError as exc:
+        raise SystemExit(f'{endpoint.split("?")[0]} HTTP {exc.code}') from None
+    except (URLError, OSError, ValueError):
+        raise SystemExit('频道请求失败或未返回 JSON') from None
+    if packet.get('code') != 0:
+        raise SystemExit(f'频道业务错误 {packet.get("code")}，未更新。')
+    return packet['data']
 
 
 def fetch_all(bearer):
@@ -37,9 +65,9 @@ def fetch_all(bearer):
 
 
 if __name__ == '__main__':
-    if sys.stdin.isatty():
-        raise SystemExit('请用管道传入频道访问令牌。')
-    access = sys.stdin.readline().strip()
-    if not access:
-        raise SystemExit('没有取得频道访问令牌，未更新。')
+    access = (getpass('频道 accessToken（输入不回显）: ') if sys.stdin.isatty()
+              else sys.stdin.readline()).strip()
+    access = access.removeprefix('Bearer ').strip()
+    if not access or any(c.isspace() for c in access):
+        raise SystemExit('请提供有效的频道访问令牌。')
     update.main(fetch_all(access))

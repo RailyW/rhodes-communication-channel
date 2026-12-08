@@ -13,7 +13,7 @@ from urllib.error import URLError
 import brotli
 
 ROOT = Path(__file__).resolve().parents[1]
-WEB = ROOT / 'rhodes-communication-channel'
+WEB = ROOT
 DATA = WEB / 'data'
 CDN = 'https://web.hycdn.cn/arknights/webview/communication_channel/'
 FOLDERS = {'character-avatar': 'avatars', 'avatars': 'avatars', 'emoji': 'emojis',
@@ -276,5 +276,3 @@ def main(rows=None):
 
 if __name__ == '__main__':
     main()
-
-

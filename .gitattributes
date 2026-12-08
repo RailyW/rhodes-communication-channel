@@ -1,0 +1,3 @@
+src/**/*.js text eol=lf
+worker/**/*.html text eol=lf
+worker/**/*.ts text eol=lf
