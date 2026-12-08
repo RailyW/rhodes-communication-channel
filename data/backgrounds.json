@@ -1,0 +1,22 @@
+[
+  {
+    "backgroundUrl": "media/backgrounds/9d376145af2ed042348996e59f944eb4f6385d3c42592b132dfc3101b7db0e7d.png",
+    "gradientColor": "#23c7c9",
+    "textColor": "#ffffff",
+    "fontSize": 38,
+    "maskRange": 94,
+    "maskOpacity": 100,
+    "backgroundBlur": 0,
+    "renderedCover": "media/covers/0b9b80bf4c79cd2d14e7b9debd1a3932f1c18663f2076495d4dfa703f1aea594.png"
+  },
+  {
+    "backgroundUrl": "media/backgrounds/8b5c9e562923b8d221eed73eb67f6124ec94d70edbefc864ad24d481d5699375.png",
+    "gradientColor": "#23c7c9",
+    "textColor": "#ffffff",
+    "fontSize": 45,
+    "maskRange": 94,
+    "maskOpacity": 100,
+    "backgroundBlur": 0,
+    "renderedCover": "media/covers/dd0da7bc2cdfa9eb3e4139636e3a8ae0b4d0c0d06c1da2f46180fde673223487.png"
+  }
+]

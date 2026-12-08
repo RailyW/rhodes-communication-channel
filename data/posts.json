@@ -5,12 +5,12 @@
       "type": "text",
       "title": "Medical Department\n(Custom Location)",
       "content": "医疗部小提示：\n请定期检查自己宿舍中的应急药物箱，确认药物有效期，及时申请补充更新。推荐每周至少检查一次哦！\n[c=#5e5e5e]#测试文本 #真的写什么都可以吗 #还是写点有用的事吧 #实在急用可以拿隔壁的 #要记得还 #最多可以打多少标签啊 #反正是测试让我试试看[/c]",
-      "coverUrl": "media/0b9b80bf4c79cd2d14e7b9debd1a3932f1c18663f2076495d4dfa703f1aea594.png",
+      "coverUrl": "media/covers/0b9b80bf4c79cd2d14e7b9debd1a3932f1c18663f2076495d4dfa703f1aea594.png",
       "coverAspectRatio": 1.455795677799607,
       "coverParams": {
         "type": "text",
         "coordinateText": "Medical Department\n(Custom Location)",
-        "backgroundUrl": "media/9d376145af2ed042348996e59f944eb4f6385d3c42592b132dfc3101b7db0e7d.png",
+        "backgroundUrl": "media/backgrounds/9d376145af2ed042348996e59f944eb4f6385d3c42592b132dfc3101b7db0e7d.png",
         "gradientColor": "#23c7c9",
         "textColor": "#ffffff",
         "fontSize": 38,
@@ -21,7 +21,7 @@
       "assets": [],
       "author": {
         "name": "Medic",
-        "avatar": "media/be936a504eb452728e3fcef0e139bb2f0a62ae7d7b44bce092b060c87dd31a42.png"
+        "avatar": "media/avatars/be936a504eb452728e3fcef0e139bb2f0a62ae7d7b44bce092b060c87dd31a42.png"
       },
       "displayParams": {
         "authorNameColor": null,
@@ -37,20 +37,20 @@
       "type": "pic",
       "title": null,
       "content": "好好吃药的小猫会得到奖励哦:Pwly:怎么样，和本人一模一样吧？",
-      "coverUrl": "media/18a3213418f133940a92e8bdcef6f9f2e1a3896b13e0d818046bc40e105201cd.png",
+      "coverUrl": "media/pictures/18a3213418f133940a92e8bdcef6f9f2e1a3896b13e0d818046bc40e105201cd.png",
       "coverAspectRatio": 0.75,
       "coverParams": null,
       "assets": [
         {
           "type": "image",
-          "url": "media/18a3213418f133940a92e8bdcef6f9f2e1a3896b13e0d818046bc40e105201cd.png",
+          "url": "media/pictures/18a3213418f133940a92e8bdcef6f9f2e1a3896b13e0d818046bc40e105201cd.png",
           "width": 2118,
           "height": 2824
         }
       ],
       "author": {
         "name": "谬因",
-        "avatar": "media/e609234788ad72ff6118ac9785778e9c7d02cd8cbb8a2b4ab9aaaac2f5d81e94.png"
+        "avatar": "media/avatars/e609234788ad72ff6118ac9785778e9c7d02cd8cbb8a2b4ab9aaaac2f5d81e94.png"
       },
       "displayParams": {
         "authorNameColor": null,
@@ -66,12 +66,12 @@
       "type": "text",
       "title": "Rhodes Island",
       "content": "巨大好消息:LlGU:！动态频道和泰拉知名跨国公司达成史诗级合作！从今天起所有罗德岛干员可以在动态频道通过[c=#5e5e5e]@塞壬唱片bot[/c] 试听塞壬唱片新曲啦:GsO3:\n一位罗德岛的老朋友还慷慨地提供了五张签名专辑，一周内给[c=#5e5e5e]@塞壬唱片bot [/c]点赞即可抽取哦:GsO3:我们一起来感谢不愿透露姓名的大帝先生吧:LlGU:！",
-      "coverUrl": "media/dd0da7bc2cdfa9eb3e4139636e3a8ae0b4d0c0d06c1da2f46180fde673223487.png",
+      "coverUrl": "media/covers/dd0da7bc2cdfa9eb3e4139636e3a8ae0b4d0c0d06c1da2f46180fde673223487.png",
       "coverAspectRatio": 1.455795677799607,
       "coverParams": {
         "type": "text",
         "coordinateText": "Rhodes Island",
-        "backgroundUrl": "media/8b5c9e562923b8d221eed73eb67f6124ec94d70edbefc864ad24d481d5699375.png",
+        "backgroundUrl": "media/backgrounds/8b5c9e562923b8d221eed73eb67f6124ec94d70edbefc864ad24d481d5699375.png",
         "gradientColor": "#23c7c9",
         "textColor": "#ffffff",
         "fontSize": 45,
@@ -82,7 +82,7 @@
       "assets": [],
       "author": {
         "name": "可露希尔",
-        "avatar": "media/bfb33c0356ee68275593d71d0bdc493023b1323163b527ae57c46f7bc708304d.png"
+        "avatar": "media/avatars/bfb33c0356ee68275593d71d0bdc493023b1323163b527ae57c46f7bc708304d.png"
       },
       "displayParams": {
         "authorNameColor": null,
@@ -98,7 +98,7 @@
       "type": "music",
       "title": "午夜钟敲十三下",
       "content": "塞壬唱片-MSR",
-      "coverUrl": "media/af17749c8e975f82870930be44c9f5bce521e6f38a51f50cf9948359eb4913fe.jpg",
+      "coverUrl": "media/pictures/af17749c8e975f82870930be44c9f5bce521e6f38a51f50cf9948359eb4913fe.jpg",
       "coverAspectRatio": 1.455795677799607,
       "coverParams": {
         "type": "music",
@@ -120,14 +120,14 @@
       "assets": [
         {
           "type": "music",
-          "url": "media/e8bd835436d5c7ea058e9df973bc09567a79f5116b2b14c7b723beb30e7b15b8.mp3",
+          "url": "media/music/e8bd835436d5c7ea058e9df973bc09567a79f5116b2b14c7b723beb30e7b15b8.mp3",
           "name": "EP_Morfis_LoudnessMatched.mp3",
-          "coverUrl": "media/af17749c8e975f82870930be44c9f5bce521e6f38a51f50cf9948359eb4913fe.jpg"
+          "coverUrl": "media/pictures/af17749c8e975f82870930be44c9f5bce521e6f38a51f50cf9948359eb4913fe.jpg"
         }
       ],
       "author": {
         "name": "塞壬唱片bot",
-        "avatar": "media/658c62cd96699ccc2617152ee68f08f59e3ea8d7670fd03607a3533b7d8f0198.png"
+        "avatar": "media/avatars/658c62cd96699ccc2617152ee68f08f59e3ea8d7670fd03607a3533b7d8f0198.png"
       },
       "displayParams": {
         "authorNameColor": "#4a4a4a",
@@ -143,20 +143,20 @@
       "type": "pic",
       "title": null,
       "content": "哈哈:CdTc:如奶油般化开",
-      "coverUrl": "media/8fff85c285e74d00e35dd30974dc4fe5d89288fca3632817fbda08c5317e88ad.png",
+      "coverUrl": "media/pictures/8fff85c285e74d00e35dd30974dc4fe5d89288fca3632817fbda08c5317e88ad.png",
       "coverAspectRatio": 0.75,
       "coverParams": null,
       "assets": [
         {
           "type": "image",
-          "url": "media/8fff85c285e74d00e35dd30974dc4fe5d89288fca3632817fbda08c5317e88ad.png",
+          "url": "media/pictures/8fff85c285e74d00e35dd30974dc4fe5d89288fca3632817fbda08c5317e88ad.png",
           "width": 2118,
           "height": 2824
         }
       ],
       "author": {
         "name": "暗索",
-        "avatar": "media/muqnW-WAJ1eZX-lEAHzz8.png"
+        "avatar": "media/avatars/muqnW-WAJ1eZX-lEAHzz8.png"
       },
       "displayParams": {
         "authorNameColor": null,
@@ -172,20 +172,20 @@
       "type": "pic",
       "title": null,
       "content": ":LlGU::LlGU::LlGU:",
-      "coverUrl": "media/3a9cfadfcfae9581bcf7d7ee1f048974eaebdbbd89b8e7963fdd0ee550111eea.png",
+      "coverUrl": "media/pictures/3a9cfadfcfae9581bcf7d7ee1f048974eaebdbbd89b8e7963fdd0ee550111eea.png",
       "coverAspectRatio": 0.707,
       "coverParams": null,
       "assets": [
         {
           "type": "image",
-          "url": "media/3a9cfadfcfae9581bcf7d7ee1f048974eaebdbbd89b8e7963fdd0ee550111eea.png",
+          "url": "media/pictures/3a9cfadfcfae9581bcf7d7ee1f048974eaebdbbd89b8e7963fdd0ee550111eea.png",
           "width": 2480,
           "height": 3508
         }
       ],
       "author": {
         "name": "烈夏",
-        "avatar": "media/14acc4311c78558b629646fd77368351f848017a70766a3a3d0b23fc4c93eab5.png"
+        "avatar": "media/avatars/14acc4311c78558b629646fd77368351f848017a70766a3a3d0b23fc4c93eab5.png"
       },
       "displayParams": {
         "authorNameColor": null,
@@ -201,20 +201,20 @@
       "type": "pic",
       "title": null,
       "content": "出现了，大头贴机器……:1xNn::1xNn::1xNn:",
-      "coverUrl": "media/a93fadefda5a1bc2eda8b857511547cc5fa27e9694cba7a7dc93c130ecb56a8d.png",
+      "coverUrl": "media/pictures/a93fadefda5a1bc2eda8b857511547cc5fa27e9694cba7a7dc93c130ecb56a8d.png",
       "coverAspectRatio": 0.75,
       "coverParams": null,
       "assets": [
         {
           "type": "image",
-          "url": "media/a93fadefda5a1bc2eda8b857511547cc5fa27e9694cba7a7dc93c130ecb56a8d.png",
+          "url": "media/pictures/a93fadefda5a1bc2eda8b857511547cc5fa27e9694cba7a7dc93c130ecb56a8d.png",
           "width": 2118,
           "height": 2824
         }
       ],
       "author": {
         "name": "绮良",
-        "avatar": "media/533697e706e3e7ad55d3d9bd01485cfceefdc76adf7a0a5c939d53a37b5a5991.png"
+        "avatar": "media/avatars/533697e706e3e7ad55d3d9bd01485cfceefdc76adf7a0a5c939d53a37b5a5991.png"
       },
       "displayParams": {
         "authorNameColor": "#4a4a4a",
@@ -230,20 +230,20 @@
       "type": "pic",
       "title": null,
       "content": "罗德岛动态频道正式开放！以后大家可以在这里分享生活动态和日常趣事:GsO3: 注意动态频道属于罗德岛内网，也是实代号制哦:iPQd:\n对了大家今天见过阿米娅了吗没有的话现在你见到了那我们下次aw!:s#欢迎大家以后也'y@r;……… k,,",
-      "coverUrl": "media/b762c0b30d82b349154def1bb9ef5ffa3f871028105a3a27f2e3d8cab1b6a098.png",
+      "coverUrl": "media/pictures/b762c0b30d82b349154def1bb9ef5ffa3f871028105a3a27f2e3d8cab1b6a098.png",
       "coverAspectRatio": 0.75,
       "coverParams": null,
       "assets": [
         {
           "type": "image",
-          "url": "media/b762c0b30d82b349154def1bb9ef5ffa3f871028105a3a27f2e3d8cab1b6a098.png",
+          "url": "media/pictures/b762c0b30d82b349154def1bb9ef5ffa3f871028105a3a27f2e3d8cab1b6a098.png",
           "width": 2118,
           "height": 2824
         }
       ],
       "author": {
         "name": "可露希尔",
-        "avatar": "media/bfb33c0356ee68275593d71d0bdc493023b1323163b527ae57c46f7bc708304d.png"
+        "avatar": "media/avatars/bfb33c0356ee68275593d71d0bdc493023b1323163b527ae57c46f7bc708304d.png"
       },
       "displayParams": {
         "authorNameColor": null,
@@ -255,6 +255,6 @@
       "isNew": false
     }
   ],
-  "nextCursor": "_QlnV72rlGdwseAFE_bcb",
+  "nextCursor": null,
   "hasMore": false
 }

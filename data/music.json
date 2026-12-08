@@ -1,0 +1,23 @@
+[
+  {
+    "type": "music",
+    "url": "media/music/e8bd835436d5c7ea058e9df973bc09567a79f5116b2b14c7b723beb30e7b15b8.mp3",
+    "name": "EP_Morfis_LoudnessMatched.mp3",
+    "coverUrl": "media/pictures/af17749c8e975f82870930be44c9f5bce521e6f38a51f50cf9948359eb4913fe.jpg",
+    "template": "fluid",
+    "fluid": {
+      "scale": 1,
+      "yStretch": 3.2,
+      "warp": 0.25,
+      "edgePos": 0.41,
+      "edgeWidth": 0.2,
+      "speed": 0.062,
+      "windSpeed": 0,
+      "colorOverrides": {
+        "shadowGray": "#d7d7d7",
+        "accentGlow": "#47d5d9"
+      }
+    },
+    "title": "午夜钟敲十三下"
+  }
+]
