@@ -21,6 +21,10 @@ npm run dev
 2. 打开 [管理页](http://127.0.0.1:5173/admin)，浏览器弹窗中输入用户名 `admin` 和上述密码。线上只应通过 HTTPS 使用。
 3. 粘贴有效的频道 accessToken，可带 Bearer 前缀。此处不接收整份抓包、游戏账号密码或 u8_token。点击同步，保持当前页打开，完成后刷新频道。
 
+Windows 上推荐先自动取令牌，再回到第 3 步粘贴。在仓库根目录运行 `python tools/watch_channel_token.py`（需要 Python 3.10+ 和 requirements.txt 中的 cryptography）。首次运行会生成并信任本地 CA，把系统代理临时指向 127.0.0.1:8088，只拦截 ak-webview.hypergryph.com；启动后进入 PC 游戏客户端打开频道（建议先启动监听器，游戏已运行则关闭频道重新进入），再回终端按回车，脚本输出 accessToken（含剩余有效期）并复制到剪贴板。输入 q 或 Ctrl+C 退出，退出时恢复原系统代理。一次性 CA 只在本机、只对该域名生效，不用时可 `python tools/watch_channel_token.py --uninstall-ca` 删除；异常中断后可用 `--restore` 恢复系统代理。监听器不把令牌写入日志或仓库，详见 [tools/README.md](tools/README.md)。
+
+不用监听器时，可将自备方式取得的 accessToken 粘贴到第 3 步，或运行 `python tools/sync_channel.py` 手动输入令牌更新仓库快照，update.py 可单独离线导入。以上为手动/备选流程，工具说明见 [tools/README.md](tools/README.md)。
+
 管理员密码与频道令牌用途不同。浏览器可能缓存管理员登录状态。频道令牌只在本次获取分页时使用，不写入浏览器存储、D1 或 R2。只向固定频道域名发送令牌，拒绝跳转，下载素材不带令牌。不要把真实凭据、.dev.vars 或网络记录提交到仓库。
 
 管理页逐页获取动态，随后每批检查 6 个素材。D1 的 stage 记录临时保存已清理的内容、游标和公开素材地址，仅用于一次同步。请勿多窗口同时操作。同步中断时重新发起即可，失败不发布半套数据，已经补齐的资源可复用。临时记录受 D1 单行大小限制，适用于当前小型频道。
