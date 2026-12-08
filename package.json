@@ -10,7 +10,9 @@
     "node": ">=22.13"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260702.1",
     "esbuild": "^0.28.2",
-    "miniflare": "^4.20260730.0"
+    "miniflare": "^4.20260730.0",
+    "typescript": "^5.9.3"
   }
 }

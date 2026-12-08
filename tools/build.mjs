@@ -21,6 +21,7 @@ export function build() {
   buildSync({
     entryPoints: ["worker/index.ts"],
     bundle: true,
+    loader: { ".html": "text" },
     format: "esm",
     outfile: "dist/worker.js",
   });

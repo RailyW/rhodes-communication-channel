@@ -7,6 +7,8 @@ import { extname, resolve, sep } from "node:path";
 import { build } from "./build.mjs";
 
 build();
+if (statSync(".dev.vars", { throwIfNoEntry: false }))
+  process.loadEnvFile(".dev.vars");
 const config = {
   modules: true,
   scriptPath: "dist/worker.js",
@@ -38,11 +40,14 @@ const mime = {
   ".glb": "model/gltf-binary",
 };
 createServer(async (req, res) => {
-  const { pathname } = new URL(req.url, "http://localhost");
-  if (/^\/(data|media|admin\/api)\//.test(pathname)) {
+  if (!["localhost:5173", "127.0.0.1:5173"].includes(req.headers.host))
+    return res.writeHead(403).end();
+  const origin = "http://" + req.headers.host;
+  const { pathname } = new URL(req.url, origin);
+  if (/^\/(data|media|admin)(\/|$)/.test(pathname)) {
     try {
       const reply = await runtime.dispatchFetch(
-        "http://127.0.0.1:5173" + req.url,
+        origin + req.url,
         {
           method: req.method,
           headers: req.headers,

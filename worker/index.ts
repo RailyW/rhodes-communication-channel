@@ -1,9 +1,12 @@
+import { admin } from "./admin";
 import { metadata, posts, type Env } from "./data";
 import { media } from "./media";
 
 export default {
   async fetch(request: Request, env: Env) {
     const path = new URL(request.url).pathname;
+    if (path === "/admin" || path.startsWith("/admin/"))
+      return admin(request, env);
     if (!["GET", "HEAD"].includes(request.method))
       return new Response(null, { status: 405 });
     if (path.startsWith("/media/"))

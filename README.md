@@ -1,26 +1,52 @@
-# 罗德岛动态频道 · 本地预览
+# 罗德岛动态频道
 
-在本目录执行 `python -m http.server 4173 --bind 127.0.0.1`，用 Chrome 打开 http://127.0.0.1:4173/ 。建议横屏，开启硬件加速。直接双击 HTML 无法通过 fetch 读取动态数据。停止服务按 Ctrl+C。
+本地开发版沿用 React 18.3.1、原版 CSS、字体、渲染资源和交互。Node.js 22.13 及以上即可运行，无需 Cloudflare 账号或频道令牌。
 
-## 文件与数据流
+## 本地运行
 
-- index.html 加载本地 React 18.3.1、React DOM（react.js、dom.js）、style.css、channel.js 和 app.js。页面的内容安全策略限制资源与网络请求。
-- app.js 来自官方 m114Lb9F2RNzXrZy 版本的 index.b5507e.js，保留原版渲染和交互。改动包括本地资源前缀、字体路径、清空 Sentry DSN、将 hd、hw、h_、hE、hS 接入本地用户与数据函数。后续更换版本时这些压缩符号可能变化。
-- channel.js 提供本地列表、分类、表情和收藏接口。data/posts.json 初始来自 90 号响应，后续由本地导入工具合并。刷新后恢复快照。无需登录，不使用抓包令牌。
-- media 存放动态配图、头像、封面、表情和音乐。部分图片采用频道实际使用的 96 或 600 像素宽版本。assets 存放字体、图标、渐变和背景音乐。
-- 160、767、930 开头的脚本和 767 样式由原版运行时按需加载。根目录的 GLB、OTF 与 favicon.png 分别用于场景、字体与站点图标。请保留文件名。
+在仓库根目录执行以下命令。
 
-## 验证与限制
+```sh
+npm ci
+npm run dev
+```
 
-检查首屏双列卡片、滚动、打开谬因图片详情、关闭后播放塞壬唱片音乐。已通过频道在线接口确认 25 个表情映射，当前官方分类为空列表。用户昵称为本地占位值。游戏客户端返回、分享等宿主能力未接入。
+打开 [频道首页](http://127.0.0.1:5173/)。建议使用 Chrome 横屏并开启硬件加速。保存源码后刷新浏览器。Ctrl+C 停止服务。
 
-本目录包含官方程序和素材，仅供本地研究。未取得公开再分发授权。原始抓包位于工程之外，勿将服务根目录设为上级目录。
+首次启动会把仓库内的六份 JSON 和 media/ 导入本地 Miniflare 的 D1 和 R2。以后沿用 .wrangler/ 中的数据，手动同步不会修改仓库快照。需要重新导入时先停服，把 .wrangler/ 改名备份，再启动。不要直接将仓库根目录作为静态站点发布。
 
 ## 手动更新
 
-在工程外准备好有效的频道会话导出后，双击上级目录的「更新官方素材.bat」，完成后刷新。维护工具和原始抓包都不随网站发布。具体操作见上级 tools/README.md。
+1. 在项目根目录新建已被 Git 忽略的 .dev.vars，写入一行 `ADMIN_SECRET=自行生成的随机长密码`，替换示例值后重启。也可以直接设置同名环境变量。未配置时管理入口关闭。
+2. 打开 [管理页](http://127.0.0.1:5173/admin)，浏览器弹窗中输入用户名 `admin` 和上述密码。线上只应通过 HTTPS 使用。
+3. 粘贴有效的频道 accessToken，可带 Bearer 前缀。此处不接收整份抓包、游戏账号密码或 u8_token。点击同步，保持当前页打开，完成后刷新频道。
 
-- data/posts.json 保存完整的本地动态列表。channel.js 按分类 ID、全部或收藏筛选。收藏操作只影响当前页面内存。
-- data/categories.json 与 data/emojis.json 分别提供分类和表情映射。表情以官方编码为键，值为相对于网页入口的文件路径。
-- data/authors.json 按名称累计头像。data/backgrounds.json 记录文字背景、封面和渲染参数。data/music.json 收录音频、封面与流体配置。这三份索引供后续创作使用。
-- media 下 avatars、emojis、backgrounds、covers、pictures、music 分别存放头像、表情、原始背景、渲染封面、配图和音乐。请与 data 一同保留。
+管理员密码与频道令牌用途不同。浏览器可能缓存管理员登录状态。频道令牌只在本次获取分页时使用，不写入浏览器存储、D1 或 R2。只向固定频道域名发送令牌，拒绝跳转，下载素材不带令牌。不要把真实凭据、.dev.vars 或网络记录提交到仓库。
+
+管理页逐页获取动态，随后每批检查 6 个素材。D1 的 stage 记录临时保存已清理的内容、游标和公开素材地址，仅用于一次同步。请勿多窗口同时操作。同步中断时重新发起即可，失败不发布半套数据，已经补齐的资源可复用。临时记录受 D1 单行大小限制，适用于当前小型频道。
+
+按官方顺序合并同 ID 动态，未返回的旧动态保留在末尾。保留已有快照的初始收藏，新动态默认未收藏和非新消息，不公开本次账号的收藏状态。访客的收藏仅在当前页面内存生效。游戏客户端专属返回和分享能力保持原状。
+
+## 维护入口
+
+| 文件 | 职责 |
+| --- | --- |
+| src/order.json、tools/build.mjs | 应用源码顺序、构建入口 |
+| src/channel-page.js、src/bootstrap.js | 主页、启动和查询缓存 |
+| src/feed/、src/detail/、src/posts/ | 双列列表、详情、动态转换与收藏 |
+| src/music/、src/image/、src/text/ | 音乐、图片、表情与富文本 |
+| src/channel.js | 原有 window.channel 数据接口 |
+| src/vendor/runtime.js、public/ | 原包运行时、动态代码块、React、字体与静态素材 |
+| worker/index.ts、data.ts、media.ts | 同源 JSON 和媒体读取，支持音频范围响应 |
+| worker/admin.html、admin.ts、sync.ts、upstream.ts | 管理页、鉴权、合并与上游获取 |
+| worker/schema.sql、tools/seed.mjs | 初始化 D1 结构及本地快照 |
+
+源码由本地化的官方 m114Lb9F2RNzXrZy 构建包恢复。缺少原始 Source Map，部分局部变量与第三方模块仍为压缩名称。src/order.json 列出的脚本共享原闭包，按顺序拼回运行时的 CHANNEL_SOURCE 标记。新增文件要加入列表，注意共享作用域内的名称。保留编译后的 JSX 调用和原始样式顺序。参照 [原版基准](BASELINE.md) 查看对照方式。
+
+## 构建
+
+`npm run build` 生成 dist/pages/ 和 dist/worker.js。前者只包含展示站静态文件，后者包含管理页及 API。使用 Miniflare 直接运行 Worker，通过 esbuild 打包后端。前端无需额外框架或二次转译。可用 `npx tsc --noEmit` 检查 Worker 类型。
+
+后续云端部署时将 /data/*、/media/*、/admin 和 /admin/* 同源路由到 Worker，绑定 DB（D1）、MEDIA（R2）及 ADMIN_SECRET。云端数据库和素材需单独初始化。本地启动、构建均不会部署或修改云端。
+
+本项目包含官方程序和素材，仅供研究。未取得公开再分发授权，请在公开上线前确认许可范围。
