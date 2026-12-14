@@ -4,16 +4,16 @@
 
 ## 文件和接入点
 
-- index.jsx 在频道右下角提供方向切换按钮，读取上级 providers.js 的方向设置。该文件还管理草稿、说话人预设、封面、标签与表情。window.channel.composeLocal 产出与频道相同的动态对象，由两种预览共用。手动输入署名不改变头像，点选人物预设会同步替换名字和头像。标签按回车或失焦确认，自动去重，可点 × 或在输入为空时按退格移除。中文输入法选词时不提交标签。
-- preview.jsx 提供小卡和详情弹窗预览、封面单选与下载菜单。小卡复用 hR 和 PostCard，详情使用 hM 转换数据，复用 sQ 文字封面、ImageGallery 画廊和 pc 正文组件。弹窗保留原版布局与滚动操作，使用当前作品的模糊封面作背景，避免带入频道的其他内容。两种预览共用同一份输入和点赞状态，未显示的预览保留可测量尺寸，便于直接下载。
+- index.jsx 在频道右下角提供方向切换按钮，读取上级 providers.jsx 的方向设置。该文件还管理草稿、说话人预设、封面、标签与表情。channel.ts 的 composeLocal 产出与频道相同的动态对象，由两种预览共用。手动输入署名不改变头像，点选人物预设会同步替换名字和头像。标签按回车或失焦确认，自动去重，可点 × 或在输入为空时按退格移除。中文输入法选词时不提交标签。
+- preview.jsx 提供小卡和详情弹窗预览、封面单选与下载菜单。小卡复用 toCardModel 和 PostCard，详情使用 toDetailModel 转换数据，复用 TextCover 文字封面、ImageGallery 画廊和 DetailContent 正文组件。弹窗保留原版布局与滚动操作，使用当前作品的模糊封面作背景，避免带入频道的其他内容。两种预览共用同一份输入和点赞状态，未显示的预览保留可测量尺寸，便于直接下载。
 - style.css 控制入口、弹窗、预览区缩放和移动端布局。「编辑 / 下载」仅在鼠标悬停卡片或键盘聚焦该按钮时显示，触屏使用省略号入口。预览按可用宽高等比缩放，长正文可滚动。正文旁的「显示全文」仅取消预览和导出时的两行遮罩。弹窗、预设与表情抽屉、标签和开关沿用频道的缓动曲线。系统要求减少动态效果时关闭编辑器动效。
 - export.js 复制预览节点，将同源字体、图片、渐变与样式内嵌进 SVG，绘制到 Canvas 后下载透明圆角 PNG。小卡目标宽度 1200 像素，超长卡片按 8192 像素高度上限缩放。详情弹窗目标宽度 1720 像素，按当前正文滚动位置导出。建议使用 Chrome 或 Edge。
-- 上级 feed/background.js 挂载编辑器，feed/card.js 为本地作品提供编辑入口。channel.js 读写作品、合并列表和筛选，image/geometry.js 在原分类菜单中加入「我发布的」，channel-page.js 更新列表，并在弹窗打开时将 Esc 留给弹窗处理。构建脚本在拼装原页面前打包创作模块。
-- 编辑器只从 Worker 的 /data/authors.json 和 /data/backgrounds.json 读取说话人和文字背景，表情沿用频道已加载的映射。全部创作操作在浏览器完成，未增加上传接口或云端存储。
+- EditButton.jsx 仅在本机作品中显示编辑入口，通过模块内的 editRequest 交给编辑器处理。feed/ChannelScreen.jsx 挂载编辑器，feed/PostCard.tsx 挂载编辑按钮。channel.ts 读写作品并混排，ChannelPage.jsx 在保存后刷新列表。
+- 编辑器只从同源路径 /data/authors.json 和 /data/backgrounds.json 读取说话人和文字背景，表情沿用频道已加载的映射。全部创作操作在浏览器完成，未增加上传接口或云端存储。
 
 ## 方向和布局
 
-providers.js 从 localStorage 的 `ricc:orientation:v1` 读取方向，默认竖屏。上级 image/geometry.js 按方向计算频道根字号。入口和方向按钮相对 channel-stage 定位，和列表共用 viewport.js 提供的可见尺寸与旋转状态。原生 dialog 位于浏览器顶层，需要单独处理页面旋转。
+providers.jsx 从 localStorage 的 `ricc:orientation:v1` 读取方向，默认竖屏。上级 image/geometry.js 按方向计算频道根字号。入口和方向按钮相对 channel-stage 定位，和列表共用 viewport.tsx 提供的可见尺寸与旋转状态。原生 dialog 位于浏览器顶层，需要单独处理页面旋转。
 
 style.css 根据 body 的 `data-orientation` 选择竖屏上下排列或横屏左右分栏。只有 `data-rotate="1"` 时才旋转弹窗并交换可用宽高，表单按弹窗实际尺寸适配。preview.jsx 监听频道视口与 ResizeObserver 的尺寸变化，重新计算预览缩放，导出尺寸独立于显示方向。
 

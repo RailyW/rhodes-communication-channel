@@ -4,19 +4,28 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
+    "compare": "node tools/compare-upstream.mjs",
+    "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.json",
     "dev": "node tools/dev.mjs",
-    "deploy": "npm run build && wrangler deploy --config worker/wrangler.jsonc && wrangler pages deploy dist/pages --project-name rhodes-communication --branch main"
+    "deploy": "npm run build && wrangler deploy --config worker/wrangler.jsonc && wrangler pages deploy dist/pages --project-name rhodes-communication --branch main",
+    "build:preview": "node tools/build.mjs --preview",
+    "deploy:dev": "npm run build:preview && wrangler pages deploy dist/preview --project-name rhodes-communication --branch dev"
   },
   "engines": {
     "node": ">=22.13"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
     "esbuild": "^0.28.2",
     "miniflare": "^4.20260730.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
   },
   "dependencies": {
-    "jose": "^6.3.1"
+    "jose": "^6.3.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
   }
 }

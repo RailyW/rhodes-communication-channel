@@ -1,4 +1,7 @@
-class gC {
+import { ChannelError } from "../vendor/http";
+
+// 记录详情历史，控制分类切换的进入和退出。
+class DetailHistory {
   update(e, t) {
     let n = null === t ? null : JSON.stringify([t.uid, t.postId]);
     (this.uid !== e || this.targetKey !== n) &&
@@ -9,10 +12,10 @@ class gC {
       t && n && !this.completed.has(n) && this.attempt(t, n, this.generation, 0));
   }
   cancel() {
-    (this.generation++,
-      (this.targetKey = null),
-      void 0 !== this.timer && clearTimeout(this.timer),
-      (this.timer = void 0));
+    this.generation++;
+    this.targetKey = null;
+    undefined !== this.timer && clearTimeout(this.timer);
+    this.timer = undefined;
   }
   async attempt(e, t, n, r) {
     try {
@@ -27,119 +30,59 @@ class gC {
     } catch (o) {
       if (n !== this.generation) return;
       let i = [1e3, 3e3][r];
-      o instanceof dW &&
-      ((void 0 !== o.status && o.status >= 500 && o.status < 600) ||
-        (void 0 === o.status && -1 === o.code)) &&
-      void 0 !== i
+      o instanceof ChannelError &&
+      ((undefined !== o.status && o.status >= 500 && o.status < 600) ||
+        (undefined === o.status && -1 === o.code)) &&
+      undefined !== i
         ? (this.timer = setTimeout(() => {
-            ((this.timer = void 0), this.attempt(e, t, n, r + 1));
+            this.timer = undefined;
+            this.attempt(e, t, n, r + 1);
           }, i))
         : this.reportError(o);
     }
   }
-  constructor(e, t) {
-    (gj(this, "submit", void 0),
-      gj(this, "reportError", void 0),
-      gj(this, "uid", void 0),
-      gj(this, "targetKey", void 0),
-      gj(this, "generation", void 0),
-      gj(this, "timer", void 0),
-      gj(this, "completed", void 0),
-      gj(this, "pending", void 0),
-      (this.submit = e),
-      (this.reportError = t),
-      (this.uid = null),
-      (this.targetKey = null),
-      (this.generation = 0),
-      (this.completed = new Set()),
-      (this.pending = new Map()));
+  constructor(submit, reportError) {
+    this.submit = submit;
+    this.reportError = reportError;
+    this.timer = undefined;
+    this.uid = null;
+    this.targetKey = null;
+    this.generation = 0;
+    this.completed = new Set();
+    this.pending = new Map();
   }
 }
-function gT(e) {
-  for (var t = 1; t < arguments.length; t++) {
-    var n = null != arguments[t] ? arguments[t] : {},
-      r = Object.keys(n);
-    ("function" == typeof Object.getOwnPropertySymbols &&
-      (r = r.concat(
-        Object.getOwnPropertySymbols(n).filter(function (e) {
-          return Object.getOwnPropertyDescriptor(n, e).enumerable;
-        }),
-      )),
-      r.forEach(function (t) {
-        var r;
-        ((r = n[t]),
-          t in e
-            ? Object.defineProperty(e, t, {
-                value: r,
-                enumerable: !0,
-                configurable: !0,
-                writable: !0,
-              })
-            : (e[t] = r));
-      }));
-  }
-  return e;
-}
-function gR(e, t) {
-  return (
-    (t = null != t ? t : {}),
-    Object.getOwnPropertyDescriptors
-      ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t))
-      : (function (e) {
-          var t = Object.keys(e);
-          if (Object.getOwnPropertySymbols) {
-            var n = Object.getOwnPropertySymbols(e);
-            t.push.apply(t, n);
-          }
-          return t;
-        })(Object(t)).forEach(function (n) {
-          Object.defineProperty(e, n, Object.getOwnPropertyDescriptor(t, n));
-        }),
-    e
-  );
-}
-function gM(e) {
+// 选中分类先变化，待原列表退出后再切换查询，防止新卡片套用离场动画。
+function initialCategory(category) {
   return {
-    selectedCategory: e,
-    queryCategory: e,
+    selectedCategory: category,
+    queryCategory: category,
     phase: "idle",
     entryVersion: 0,
   };
 }
-function categoryReducer(e, t) {
-  switch (t.type) {
+function categoryReducer(state, action) {
+  switch (action.type) {
     case "select":
-      if ("idle" !== e.phase || t.category === e.selectedCategory) return e;
-      return gR(gT({}, e), {
-        selectedCategory: t.category,
-        phase: "leaving",
-      });
+      if ("idle" !== state.phase || action.category === state.selectedCategory) return state;
+      return { ...state, selectedCategory: action.category, phase: "leaving" };
     case "finishContentExit":
-      if ("leaving" !== e.phase) return e;
-      return gR(gT({}, e), {
-        queryCategory: e.selectedCategory,
-        phase: "loading",
-      });
+      if ("leaving" !== state.phase) return state;
+      return { ...state, queryCategory: state.selectedCategory, phase: "loading" };
     case "finishLoading":
-      if ("loading" !== e.phase) return e;
-      return gR(gT({}, e), {
-        phase: "entering",
-      });
+      if ("loading" !== state.phase) return state;
+      return { ...state, phase: "entering" };
     case "refreshComplete":
-      if (!t.hasNewPosts || "idle" !== e.phase || t.category !== e.selectedCategory) return e;
-      return gR(gT({}, e), {
-        phase: "settling",
-      });
+      if (!action.hasNewPosts || "idle" !== state.phase || action.category !== state.selectedCategory)
+        return state;
+      return { ...state, phase: "settling" };
     case "finishRefreshSettle":
-      if ("settling" !== e.phase) return e;
-      return gR(gT({}, e), {
-        phase: "entering",
-        entryVersion: e.entryVersion + 1,
-      });
+      if ("settling" !== state.phase) return state;
+      return { ...state, phase: "entering", entryVersion: state.entryVersion + 1 };
     case "finishEntry":
-      if ("entering" !== e.phase) return e;
-      return gR(gT({}, e), {
-        phase: "idle",
-      });
+      if ("entering" !== state.phase) return state;
+      return { ...state, phase: "idle" };
   }
 }
+
+export { DetailHistory, categoryReducer, initialCategory };

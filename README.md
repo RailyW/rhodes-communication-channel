@@ -1,6 +1,6 @@
 # 罗德岛动态频道
 
-本地开发版沿用 React 18.3.1、原版 CSS、字体、渲染资源和交互。Node.js 22.13 及以上即可运行，无需 Cloudflare 账号或频道令牌。
+前端使用 Vite、React 18.3.1 和 JSX / TSX，沿用原版 CSS、字体、渲染资源和交互。Node.js 22.13 及以上即可运行，无需 Cloudflare 账号或频道令牌。
 
 ## 本地运行
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-打开终端打印的地址，默认是 [频道首页](http://127.0.0.1:5173/)。如果 5173 已被占用，服务会自动尝试后续端口。建议使用 Chrome 并开启硬件加速。保存源码后刷新浏览器。Ctrl+C 停止服务。
+打开终端打印的地址，默认是 [频道首页](http://127.0.0.1:5173/)。如果 5173 已被占用，服务会自动尝试后续端口。建议使用 Chrome 并开启硬件加速。保存前端文件会自动刷新。Ctrl+C 停止服务。
 
 首次启动会把仓库内的六份 JSON 和 media/ 导入本地 Miniflare 的 D1 和 R2。以后沿用 .wrangler/ 中的数据，手动同步不会修改仓库快照。需要重新导入时先停服，把 .wrangler/ 改名备份，再启动。不要直接将仓库根目录作为静态站点发布。
 
@@ -21,13 +21,13 @@ npm run dev
 
 竖屏保持文字正向，宽窗口中双列列表居中收窄。横屏在竖向窗口中将页面顺时针旋转 90°，在横向窗口中直接铺开。调整窗口大小或切换设备模拟时只调整排版，不改变已选方向。
 
-移动浏览器按工具栏之间的实际可见区域计算频道宽高。index.html 的 channel-stage 容纳列表、背景、详情、图片查看器和过渡图层，src/viewport.js 将尺寸与旋转状态分发给各组件，src/style.css 负责定位。浏览器根节点保持正向，创作弹窗单独适配。手机横屏以 112 × 60 rem 为布局边界，留出详情面板和两侧按钮的空间。
+移动浏览器按工具栏之间的实际可见区域计算频道宽高。index.html 的 channel-stage 容纳列表、背景、详情、图片查看器和过渡图层，src/viewport.tsx 将尺寸与旋转状态分发给各组件，src/style.css 负责定位。浏览器根节点保持正向，创作弹窗单独适配。手机横屏以 112 × 60 rem 为布局边界，留出详情面板和两侧按钮的空间。
 
 竖握模拟横屏时，src/style.css 用 `will-change: transform` 提示浏览器分别合成旋转容器、标题栏、分类入口、创建按钮和方向按钮。用 iPhone Safari 验证时，切换方向后先确认控件可见，再点击分类入口。展开菜单时只有「创建动态」应让位，收起后应恢复。仅检查点击是否生效无法发现按钮漏画。
 
 模拟横屏下，src/style.css 对列表详情的暗色遮罩、标题栏、半透明底板和正文单独设置合成提示，创作预览和导出不受影响。在 iOS Safari 和 Chrome 中分别打开图片与文字动态，等动画结束后检查关闭按钮、作者、正文、点赞区和背景明暗，关闭后再打开另一条动态。
 
-src/feed/card.js 以图片组件实际使用的封面地址记录加载结果。切换方向时，同一地址继续显示已加载的封面。验证时用高分屏手机在列表和详情间往返，检查连续切换、展开和收起地址栏、横握、竖握以及刷新恢复。
+src/feed/PostCard.tsx 以图片组件实际使用的封面地址记录加载结果。切换方向时，同一地址继续显示已加载的封面。验证时用高分屏手机在列表和详情间往返，检查连续切换、展开和收起地址栏、横握、竖握以及刷新恢复。
 
 ## 点赞与刷新
 
@@ -55,7 +55,7 @@ src/feed/card.js 以图片组件实际使用的封面地址记录加载结果。
 
 1. 线上打开 [频道管理页](https://rhodes-communication.pages.dev/admin)，输入 Cloudflare Access 白名单里的邮箱，使用邮件中的一次性验证码登录。已登录的会话有效期为 24 小时。
 2. 本地开发时直接打开终端显示的地址并进入 /admin。本地只监听回环地址，数据和线上相互独立。两边都无需配置管理密码。
-3. 粘贴3. 粘贴有效的频道 accessToken，可带 Bearer 前缀。此处不接收整份抓包、游戏账号密码或 u8_token。点击同步，保持当前页打开，完成后刷新频道。
+3. 粘贴有效的频道 accessToken，可带 Bearer 前缀。此处不接收整份抓包、游戏账号密码或 u8_token。点击同步，保持当前页打开，完成后刷新频道。
 
 Windows 上推荐先自动取令牌，再回到第 3 步粘贴。在仓库根目录运行 `python tools/watch_channel_token.py`（需要 Python 3.10+ 和 requirements.txt 中的 cryptography）。首次运行会生成并信任本地 CA，把系统代理临时指向 127.0.0.1:8088，只拦截 ak-webview.hypergryph.com；启动后进入 PC 游戏客户端打开频道（建议先启动监听器，游戏已运行则关闭频道重新进入），再回终端按回车，脚本输出 accessToken（含剩余有效期）并复制到剪贴板。输入 q 或 Ctrl+C 退出，退出时恢复原系统代理。一次性 CA 只在本机、只对该域名生效，不用时可 `python tools/watch_channel_token.py --uninstall-ca` 删除；异常中断后可用 `--restore` 恢复系统代理。监听器不把令牌写入日志或仓库，详见 [tools/README.md](tools/README.md)。
 
@@ -71,25 +71,31 @@ Access 身份用于进入管理页。频道令牌只在本次获取分页时使�
 
 | 文件 | 职责 |
 | --- | --- |
-| src/order.json、tools/build.mjs | 应用源码顺序、构建入口 |
-| src/channel-page.js、src/bootstrap.js | 主页、启动和查询缓存 |
-| src/providers.js、src/viewport.js、src/image/geometry.js | 方向偏好、可见区域、坐标换算和频道缩放 |
+| index.html、vite.config.ts、tools/build.mjs | 页面入口、前端分包和构建 |
+| src/ChannelPage.jsx、src/main.tsx | 主页、启动和查询缓存 |
+| src/providers.jsx、src/viewport.tsx、src/image/geometry.js | 方向偏好、可见区域、坐标换算和频道缩放 |
 | src/creator/ | 方向切换按钮、创建与编辑动态、预览和 PNG 下载 |
 | src/feed/、src/detail/、src/posts/ | 双列列表、详情、动态转换与收藏 |
 | src/music/、src/image/、src/text/ | 音乐、图片、表情与富文本 |
-| src/channel.js | window.channel 数据接口、IndexedDB 作品读写、列表混排与点赞 |
-| src/vendor/runtime.js、public/ | 原包运行时、动态代码块、React、字体、静态素材和 Pages 转发入口 |
+| src/channel.ts | 同源数据接口、IndexedDB 作品读写、列表混排与点赞 |
+| src/vendor/runtime.js、public/ | 原包资源加载器、动态代码块、字体、静态素材和 Pages 转发入口 |
 | worker/index.ts、data.ts、media.ts | 同源 JSON 和媒体读取，支持音频范围响应 |
 | worker/admin.html、admin.ts、sync.ts、upstream.ts | 管理页、鉴权、合并与上游获取 |
 | worker/schema.sql、tools/seed.mjs | 初始化 D1 结构及本地快照 |
 
-源码由本地化的官方 m114Lb9F2RNzXrZy 构建包恢复。缺少原始 Source Map，部分局部变量与第三方模块仍为压缩名称。src/order.json 列出的脚本共享原闭包，按顺序拼回运行时的 CHANNEL_SOURCE 标记。新增文件要加入列表，注意共享作用域内的名称。保留编译后的 JSX 调用和原始样式顺序。参照 [原版基准](BASELINE.md) 查看对照方式。
+原始页面来自本地化的 m114Lb9F2RNzXrZy 构建包。前端以 ES 模块导入 React 和各业务组件，入口见 [前端说明](src/README.md)。没有原始 Source Map，部分布局、动效和第三方库保留压缩后的局部命名。对照方式见 [基准说明](BASELINE.md)，分析后续官方包变化见 [本地工具](tools/README.md)。
 
 public/assets/fonts/SourceHanSansCN-Bold.woff2 已对 WOFF2 内部数据做无损 Brotli 重压缩，避免 Pages 沿用首次上传时被截断的缓存。解压后的字体数据与原文件逐字节相同。
 
 ## 构建
 
-`npm run build` 生成 dist/pages/ 和 dist/worker.js。前者包含静态文件和 Pages 转发入口，后者包含管理页及 API。使用 Miniflare 直接运行 Worker，通过 esbuild 打包后端。前端的创作模块由 esbuild 编译 JSX，原版脚本继续按原顺序拼接。可用 `npx tsc --noEmit` 检查 Worker 类型。
+- `npm run typecheck` 检查前端 TypeScript 和 Worker。普通 JS / JSX 允许混用，由 Vite 打包。
+- `npm run build` 在本地用 Vite 输出 dist/pages/ 和 Pages 转发入口，用 esbuild 输出 dist/worker.js。不会执行部署。
+- `npm run build:preview` 单独生成 dist/preview/，携带仓库中的 data/ 和 media/ 快照，移除后台转发和管理入口。
+
+## Pages 开发预览
+
+Git 开发分支为 `dev/react`。使用 `npm run deploy:dev` 上传纯静态产物到 Pages 的 `dev` 预览分支，对应 [开发预览](https://dev.rhodes-communication.pages.dev/)。需要已登录的 Wrangler 4。预览与生产数据相互独立，作品、点赞和方向偏好也因域名不同而分开保存。预览页面不会同步线上新增动态，更新快照后需要重新构建预览。
 
 ## Cloudflare 部署
 

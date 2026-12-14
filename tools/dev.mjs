@@ -1,101 +1,74 @@
+import { createServer } from "vite";
 import { Miniflare } from "miniflare";
 import { Readable } from "node:stream";
+import { resolve } from "node:path";
 import { seed } from "./seed.mjs";
-import { watch, createReadStream, statSync } from "node:fs";
-import { createServer } from "node:http";
-import { extname, resolve, sep } from "node:path";
-import { build } from "./build.mjs";
+import { buildWorker } from "./build.mjs";
 
-// 开发环境与发布包分开写入。监听回调不把文件事件参数误传为输出路径。
-const output = "dist/dev";
-const pages = resolve(output, "pages");
-const rebuild = () => build(output);
-rebuild();
+// Vite 处理前端热更新。本地数据库继续使用原有的 Miniflare 持久目录。
+await buildWorker();
 const config = {
   modules: true,
-  scriptPath: resolve(output, "worker.js"),
-  compatibilityDate: "2026-06-01",
+  scriptPath: resolve("dist/worker.js"),
   d1Databases: ["DB"],
   r2Buckets: ["MEDIA"],
   d1Persist: ".wrangler/d1",
   r2Persist: ".wrangler/r2",
-  // 本地服务仅监听回环地址，并在下方严格校验 Host。该标记不写入线上配置。
+  compatibilityDate: "2026-06-01",
   bindings: { LOCAL_DEV: "1" },
 };
 const runtime = new Miniflare(config);
 await seed(runtime);
-watch("worker", async (_, name) => {
-  // 忽略 Wrangler 的缓存、配置和说明文档，只有后台源码变动才需要重启运行时。
-  if (name && !/\.(ts|html)$/.test(name)) return;
-  rebuild();
-  await runtime.setOptions(config);
-});
-for (const path of ["src", "public", "index.html"])
-  watch(path, { recursive: true }, rebuild);
-const mime = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript",
-  ".css": "text/css",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".mp3": "audio/mpeg",
-  ".json": "application/json",
-  ".woff2": "font/woff2",
-  ".glb": "model/gltf-binary",
-};
-// 以实际监听端口校验 Host，首页和管理页始终使用同一个本地来源。
-const server = createServer(async (req, res) => {
-  const { port } = server.address();
-  if (![`localhost:${port}`, `127.0.0.1:${port}`].includes(req.headers.host))
-    return res.writeHead(403).end();
-  const origin = "http://" + req.headers.host;
-  const { pathname } = new URL(req.url, origin);
-  if (/^\/(data|media|admin)(\/|$)/.test(pathname)) {
-    try {
-      const reply = await runtime.dispatchFetch(
-        origin + req.url,
-        {
-          method: req.method,
-          headers: req.headers,
-          body: req.method === "POST" ? Readable.toWeb(req) : undefined,
-          duplex: "half",
-        },
-      );
-      res.writeHead(reply.status, Object.fromEntries(reply.headers));
-      if (reply.body) Readable.fromWeb(reply.body).pipe(res);
-      else res.end();
-    } catch {
-      res.writeHead(502).end();
-    }
-    return;
-  }
-  const file = resolve(
-    pages,
-    "." + (pathname === "/" ? "/index.html" : pathname),
-  );
-  if (
-    !file.startsWith(pages + sep) ||
-    !statSync(file, { throwIfNoEntry: false })?.isFile()
-  )
-    return res.writeHead(404).end();
-  res.setHeader(
-    "Content-Type",
-    mime[extname(file)] || "application/octet-stream",
-  );
-  res.setHeader("Cache-Control", "no-store");
-  createReadStream(file).pipe(res);
-});
 
-// Docker 或其他本地项目可能已占用默认端口。只对端口冲突重试，
-// 其他监听错误直接抛出，让终端保留完整的错误信息。
-let port = 5173;
-server.on("error", (error) => {
-  if (error.code !== "EADDRINUSE") throw error;
-  console.log(`端口 ${port} 已占用，尝试 ${port + 1}`);
-  server.listen(++port, "127.0.0.1");
+const server = await createServer({
+  server: { host: "127.0.0.1", watch: { ignored: ["**/.wrangler/**", "**/dist/**"] } },
+  plugins: [
+    {
+      name: "channel-local-data",
+      configureServer(vite) {
+        // 只重建 Worker 代码，串行处理保存事件，避免 Windows 同时改写同一文件。
+        let pending = Promise.resolve();
+        vite.watcher.on("change", (file) => {
+          if (!file.startsWith(resolve("worker") + "/") && !file.startsWith(resolve("worker") + "\\"))
+            return;
+          if (!/\.(ts|html)$/.test(file)) return;
+          pending = pending
+            .then(buildWorker)
+            .then(() => runtime.setOptions(config))
+            .catch(console.error);
+        });
+        vite.middlewares.use(async (req, res, next) => {
+          if (!/^\/(data\/|media\/|admin(?:[/?]|$))/.test(req.url)) return next();
+          // LOCAL_DEV 不需要生产 Access，保持环回地址及端口校验。
+          const { port } = vite.httpServer.address();
+          if (![`localhost:${port}`, `127.0.0.1:${port}`].includes(req.headers.host)) {
+            res.writeHead(403).end();
+            return;
+          }
+          try {
+            const response = await runtime.dispatchFetch("http://" + req.headers.host + req.url, {
+              method: req.method,
+              headers: req.headers,
+              ...(req.method === "POST" && { body: Readable.toWeb(req), duplex: "half" }),
+            });
+            res.writeHead(response.status, Object.fromEntries(response.headers));
+            if (response.body) Readable.fromWeb(response.body).pipe(res);
+            else res.end();
+          } catch (error) {
+            next(error);
+          }
+        });
+      },
+    },
+  ],
 });
-server.once("listening", () => {
-  console.log(`http://127.0.0.1:${server.address().port}/`);
-});
-server.listen(port, "127.0.0.1");
+await server.listen();
+server.printUrls();
+
+// Vite 修改配置时会重建 HTTP 服务，Miniflare 要留到整个调试进程退出才释放。
+async function shutdown() {
+  await server.close();
+  await runtime.dispose();
+}
+process.once("SIGINT", shutdown);
+process.once("SIGTERM", shutdown);

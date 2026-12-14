@@ -1,6 +1,9 @@
-class gz extends cN {
+import { Mutation, Removable, Subscribable, canFetch, createRetryer, defaultLogger, hashQueryKey, isCancelled, matchMutation, matchQuery, noop, notifyManager, parseFilterArgs, replaceData, timeUntilStale } from "./query";
+
+// 查询及变更缓存的生命周期。
+class Query extends Removable {
   constructor(e) {
-    super(), this.abortSignalConsumed = !1, this.defaultOptions = e.defaultOptions, this.setOptions(e.options), this.observers = [], this.cache = e.cache, this.logger = e.logger || cD, this.queryKey = e.queryKey, this.queryHash = e.queryHash, this.initialState = e.state || function (e) {
+    super(), this.abortSignalConsumed = !1, this.defaultOptions = e.defaultOptions, this.setOptions(e.options), this.observers = [], this.cache = e.cache, this.logger = e.logger || defaultLogger, this.queryKey = e.queryKey, this.queryHash = e.queryHash, this.initialState = e.state || function (e) {
       let t = "function" == typeof e.initialData ? e.initialData() : e.initialData,
         n = void 0 !== t,
         r = n ? "function" == typeof e.initialDataUpdatedAt ? e.initialDataUpdatedAt() : e.initialDataUpdatedAt : 0;
@@ -33,7 +36,7 @@ class gz extends cN {
     this.observers.length || "idle" !== this.state.fetchStatus || this.cache.remove(this);
   }
   setData(e, t) {
-    let n = cu(this.state.data, e, this.options);
+    let n = replaceData(this.state.data, e, this.options);
     return this.dispatch({
       data: n,
       type: "success",
@@ -51,7 +54,7 @@ class gz extends cN {
   cancel(e) {
     var t;
     let n = this.promise;
-    return null == (t = this.retryer) || t.cancel(e), n ? n.then(l1).catch(l1) : Promise.resolve();
+    return null == (t = this.retryer) || t.cancel(e), n ? n.then(noop).catch(noop) : Promise.resolve();
   }
   destroy() {
     super.destroy(), this.cancel({
@@ -71,7 +74,7 @@ class gz extends cN {
     return this.state.isInvalidated || !this.state.dataUpdatedAt || this.observers.some(e => e.getCurrentResult().isStale);
   }
   isStaleByTime(e = 0) {
-    return this.state.isInvalidated || !this.state.dataUpdatedAt || !l5(this.state.dataUpdatedAt, e);
+    return this.state.isInvalidated || !this.state.dataUpdatedAt || !timeUntilStale(this.state.dataUpdatedAt, e);
   }
   onFocus() {
     var e;
@@ -152,16 +155,16 @@ class gz extends cN {
       meta: null == (o = c.fetchOptions) ? void 0 : o.meta
     });
     let f = e => {
-      if (cv(e) && e.silent || this.dispatch({
+      if (isCancelled(e) && e.silent || this.dispatch({
         type: "error",
         error: e
-      }), !cv(e)) {
+      }), !isCancelled(e)) {
         var t, n, r, i;
         null == (t = (n = this.cache.config).onError) || t.call(n, e, this), null == (r = (i = this.cache.config).onSettled) || r.call(i, this.state.data, e, this);
       }
       this.isFetchingOptimistic || this.scheduleGc(), this.isFetchingOptimistic = !1;
     };
-    return this.retryer = cy({
+    return this.retryer = createRetryer({
       fn: c.fetchFn,
       abort: null == a ? void 0 : a.abort.bind(a),
       onSuccess: e => {
@@ -217,7 +220,7 @@ class gz extends cN {
             fetchFailureCount: 0,
             fetchFailureReason: null,
             fetchMeta: null != (n = e.meta) ? n : null,
-            fetchStatus: cg(this.options.networkMode) ? "fetching" : "paused",
+            fetchStatus: canFetch(this.options.networkMode) ? "fetching" : "paused",
             ...(!t.dataUpdatedAt && {
               error: null,
               status: "loading"
@@ -240,7 +243,7 @@ class gz extends cN {
           };
         case "error":
           let i = e.error;
-          if (cv(i) && i.revert && this.revertState) return {
+          if (isCancelled(i) && i.revert && this.revertState) return {
             ...this.revertState,
             fetchStatus: "idle"
           };
@@ -266,7 +269,7 @@ class gz extends cN {
           };
       }
     };
-    this.state = t(this.state), cl.batch(() => {
+    this.state = t(this.state), notifyManager.batch(() => {
       this.observers.forEach(t => {
         t.onQueryUpdate(e);
       }), this.cache.notify({
@@ -277,16 +280,16 @@ class gz extends cN {
     });
   }
 }
-class g$ extends cc {
+class QueryCache extends Subscribable {
   constructor(e) {
     super(), this.config = e || {}, this.queries = [], this.queriesMap = {};
   }
   build(e, t, n) {
     var r;
     let i = t.queryKey,
-      o = null != (r = t.queryHash) ? r : l9(i, t),
+      o = null != (r = t.queryHash) ? r : hashQueryKey(i, t),
       a = this.get(o);
-    return a || (a = new gz({
+    return a || (a = new Query({
       cache: this,
       logger: e.getLogger(),
       queryKey: i,
@@ -310,7 +313,7 @@ class g$ extends cc {
     }));
   }
   clear() {
-    cl.batch(() => {
+    notifyManager.batch(() => {
       this.queries.forEach(e => {
         this.remove(e);
       });
@@ -323,15 +326,15 @@ class g$ extends cc {
     return this.queries;
   }
   find(e, t) {
-    let [n] = l4(e, t);
-    return void 0 === n.exact && (n.exact = !0), this.queries.find(e => l6(n, e));
+    let [n] = parseFilterArgs(e, t);
+    return void 0 === n.exact && (n.exact = !0), this.queries.find(e => matchQuery(n, e));
   }
   findAll(e, t) {
-    let [n] = l4(e, t);
-    return Object.keys(n).length > 0 ? this.queries.filter(e => l6(n, e)) : this.queries;
+    let [n] = parseFilterArgs(e, t);
+    return Object.keys(n).length > 0 ? this.queries.filter(e => matchQuery(n, e)) : this.queries;
   }
   notify(e) {
-    cl.batch(() => {
+    notifyManager.batch(() => {
       this.listeners.forEach(({
         listener: t
       }) => {
@@ -340,26 +343,26 @@ class g$ extends cc {
     });
   }
   onFocus() {
-    cl.batch(() => {
+    notifyManager.batch(() => {
       this.queries.forEach(e => {
         e.onFocus();
       });
     });
   }
   onOnline() {
-    cl.batch(() => {
+    notifyManager.batch(() => {
       this.queries.forEach(e => {
         e.onOnline();
       });
     });
   }
 }
-class gG extends cc {
+class MutationCache extends Subscribable {
   constructor(e) {
     super(), this.config = e || {}, this.mutations = [], this.mutationId = 0;
   }
   build(e, t, n) {
-    let r = new cI({
+    let r = new Mutation({
       mutationCache: this,
       logger: e.getLogger(),
       mutationId: ++this.mutationId,
@@ -382,7 +385,7 @@ class gG extends cc {
     });
   }
   clear() {
-    cl.batch(() => {
+    notifyManager.batch(() => {
       this.mutations.forEach(e => {
         this.remove(e);
       });
@@ -392,13 +395,13 @@ class gG extends cc {
     return this.mutations;
   }
   find(e) {
-    return void 0 === e.exact && (e.exact = !0), this.mutations.find(t => l8(e, t));
+    return void 0 === e.exact && (e.exact = !0), this.mutations.find(t => matchMutation(e, t));
   }
   findAll(e) {
-    return this.mutations.filter(t => l8(e, t));
+    return this.mutations.filter(t => matchMutation(e, t));
   }
   notify(e) {
-    cl.batch(() => {
+    notifyManager.batch(() => {
       this.listeners.forEach(({
         listener: t
       }) => {
@@ -410,9 +413,11 @@ class gG extends cc {
     var e;
     return this.resuming = (null != (e = this.resuming) ? e : Promise.resolve()).then(() => {
       let e = this.mutations.filter(e => e.state.isPaused);
-      return cl.batch(() => e.reduce((e, t) => e.then(() => t.continue().catch(l1)), Promise.resolve()));
+      return notifyManager.batch(() => e.reduce((e, t) => e.then(() => t.continue().catch(noop)), Promise.resolve()));
     }).then(() => {
       this.resuming = void 0;
     }), this.resuming;
   }
 }
+
+export { MutationCache, QueryCache };

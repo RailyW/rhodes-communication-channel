@@ -1,38 +1,14 @@
-let e, t, n, r, i, o, a, u, l, c, f, d, h, p, g, m, v, y, b, w, _, E, S, x, O, P, k, A, j, C, T, R, M, D, N;
-var I,
-  F,
-  L,
-  B,
-  U,
-  q,
-  W,
-  H,
-  V,
-  z,
-  $ = {};
-s.r($), s.d($, {
-  hasBrowserEnv: function () {
-    return fG;
-  },
-  hasStandardBrowserEnv: function () {
-    return fY;
-  },
-  hasStandardBrowserWebWorkerEnv: function () {
-    return fQ;
-  },
-  navigator: function () {
-    return fK;
-  },
-  origin: function () {
-    return fX;
-  }
-}), s(4807), s(3801);
-var jsxRuntime = s(5723);
+import { loadModule } from "./runtime";
+
+// 原版异常记录与错误边界依赖。保持 SDK 初始化时序。
+let e, t, n, r, i, o, a, u, l, c, f, d, h, p, g, m, v, y, b, oC, oM, oD, oT;
+loadModule(4807);
+loadModule(3801);
 function K(e) {
   return e && e.Math == Math ? e : void 0;
 }
-s(7430), s(8259);
-let Y = "object" == typeof globalThis && K(globalThis) || "object" == typeof window && K(window) || "object" == typeof self && K(self) || "object" == typeof s.g && K(s.g) || function () {
+loadModule(7430), loadModule(8259);
+let Y = "object" == typeof globalThis && K(globalThis) || "object" == typeof window && K(window) || "object" == typeof self && K(self) || "object" == typeof loadModule.g && K(loadModule.g) || function () {
   return this;
 }() || {};
 function Q(e, t, n) {
@@ -42,7 +18,7 @@ function Q(e, t, n) {
 }
 let X = "production",
   J = Object.prototype.toString;
-function Z(e) {
+function isErrorLike(e) {
   switch (J.call(e)) {
     case "[object Error]":
     case "[object Exception]":
@@ -154,7 +130,7 @@ function ev(e) {
     });
   }
 }
-let ey = (m = !1, v = {
+let diagnosticsLogger = (m = !1, v = {
   enable: () => {
     m = !0;
   },
@@ -206,7 +182,7 @@ function eS(e, t, n) {
       configurable: !0
     });
   } catch (n) {
-    ep && ey.log(`Failed to add non-enumerable property "${t}" to object`, e);
+    ep && diagnosticsLogger.log(`Failed to add non-enumerable property "${t}" to object`, e);
   }
 }
 function ex(e, t) {
@@ -219,7 +195,7 @@ function eO(e) {
   return e.__sentry_original__;
 }
 function eP(e) {
-  if (Z(e)) return {
+  if (isErrorLike(e)) return {
     message: e.message,
     name: e.name,
     stack: e.stack,
@@ -455,7 +431,7 @@ function e$(e, t, n, r = 0) {
       let s = a({
         ...t
       }, n);
-      eU && a.id && null === s && ey.log(`Event processor "${a.id}" dropped event`), eu(s) ? s.then(t => e$(e, t, n, r + 1).then(i)).then(null, o) : e$(e, s, n, r + 1).then(i).then(null, o);
+      eU && a.id && null === s && diagnosticsLogger.log(`Event processor "${a.id}" dropped event`), eu(s) ? s.then(t => e$(e, t, n, r + 1).then(i)).then(null, o) : e$(e, s, n, r + 1).then(i).then(null, o);
     }
   });
 }
@@ -520,7 +496,7 @@ function e0(e) {
     return 0 !== Object.keys(t).length ? Object.entries(t).reduce((e, [t, n], r) => {
       let i = `${encodeURIComponent(t)}=${encodeURIComponent(n)}`,
         o = 0 === r ? i : `${e},${i}`;
-      return o.length > 8192 ? (ep && ey.warn(`Not adding key: ${t} with val: ${n} to baggage header due to exceeding baggage size limits.`), e) : o;
+      return o.length > 8192 ? (ep && diagnosticsLogger.warn(`Not adding key: ${t} with val: ${n} to baggage header due to exceeding baggage size limits.`), e) : o;
     }, "") : void 0;
   }
 }
@@ -596,7 +572,7 @@ function te(e, t, n) {
   return t.emit && t.emit("createDsc", a), a;
 }
 function tt(e) {
-  let t = tA();
+  let t = getClient();
   if (!t) return {};
   let n = te(e9(e).trace_id || "", t, tj()),
     r = eQ(e);
@@ -906,7 +882,7 @@ class to {
   }
   captureException(e, t) {
     let n = t && t.event_id ? t.event_id : eC();
-    if (!this._client) return ey.warn("No client configured on scope - will not capture exception!"), n;
+    if (!this._client) return diagnosticsLogger.warn("No client configured on scope - will not capture exception!"), n;
     let r = Error("Sentry syntheticException");
     return this._client.captureException(e, {
       originalException: e,
@@ -917,7 +893,7 @@ class to {
   }
   captureMessage(e, t, n) {
     let r = n && n.event_id ? n.event_id : eC();
-    if (!this._client) return ey.warn("No client configured on scope - will not capture message!"), r;
+    if (!this._client) return diagnosticsLogger.warn("No client configured on scope - will not capture message!"), r;
     let i = Error(e);
     return this._client.captureMessage(e, t, {
       originalException: e,
@@ -931,7 +907,7 @@ class to {
     return this._client ? this._client.captureEvent(e, {
       ...t,
       event_id: n
-    }, this) : ey.warn("No client configured on scope - will not capture event!"), n;
+    }, this) : diagnosticsLogger.warn("No client configured on scope - will not capture event!"), n;
   }
   _notifyScopeListeners() {
     this._notifyingListeners || (this._notifyingListeners = !0, this._scopeListeners.forEach(e => {
@@ -1085,15 +1061,15 @@ class tl {
     try {
       return t.getIntegration(e);
     } catch (t) {
-      return eU && ey.warn(`Cannot retrieve integration ${e.id} from the current Hub`), null;
+      return eU && diagnosticsLogger.warn(`Cannot retrieve integration ${e.id} from the current Hub`), null;
     }
   }
   startTransaction(e, t) {
     let n = this._callExtensionMethod("startTransaction", e, t);
-    return eU && !n && (this.getClient() ? ey.warn(`Tracing extension 'startTransaction' has not been added. Call 'addTracingExtensions' before calling 'init':
+    return eU && !n && (this.getClient() ? diagnosticsLogger.warn(`Tracing extension 'startTransaction' has not been added. Call 'addTracingExtensions' before calling 'init':
 Sentry.addTracingExtensions();
 Sentry.init({...});
-`) : ey.warn("Tracing extension 'startTransaction' is missing. You should 'init' the SDK before calling 'startTransaction'")), n;
+`) : diagnosticsLogger.warn("Tracing extension 'startTransaction' is missing. You should 'init' the SDK before calling 'startTransaction'")), n;
   }
   traceHeaders() {
     return this._callExtensionMethod("traceHeaders");
@@ -1149,7 +1125,7 @@ Sentry.init({...});
   _callExtensionMethod(e, ...t) {
     let n = tc().__SENTRY__;
     if (n && n.extensions && "function" == typeof n.extensions[e]) return n.extensions[e].apply(this, t);
-    eU && ey.warn(`Extension method ${e} couldn't be found, doing nothing.`);
+    eU && diagnosticsLogger.warn(`Extension method ${e} couldn't be found, doing nothing.`);
   }
 }
 function tc() {
@@ -1248,7 +1224,7 @@ function t_(e, t = 100, n = Infinity) {
           let r;
           if ("domain" === e && t && "object" == typeof t && t._events) return "[Domain]";
           if ("domainEmitter" === e) return "[DomainEmitter]";
-          if (void 0 !== s.g && t === s.g) return "[Global]";
+          if (void 0 !== loadModule.g && t === loadModule.g) return "[Global]";
           if ("u" > typeof window && t === window) return "[Window]";
           if ("u" > typeof document && t === document) return "[Document]";
           if (ef(t)) return "[VueViewModel]";
@@ -1295,7 +1271,7 @@ function t_(e, t = 100, n = Infinity) {
 }
 let tE = new WeakMap(),
   tS = ["user", "level", "extra", "contexts", "tags", "fingerprint", "requestSession", "propagationContext"];
-function tx(e, t) {
+function captureException(e, t) {
   return td().captureException(e, function (e) {
     if (e) {
       var t;
@@ -1311,7 +1287,7 @@ function tO(e, t) {
 function tP(e, t) {
   td().addBreadcrumb(e, t);
 }
-function tk(...e) {
+function withScope(...e) {
   let t = td();
   if (2 === e.length) {
     let [n, r] = e;
@@ -1319,14 +1295,14 @@ function tk(...e) {
   }
   return t.withScope(e[0]);
 }
-function tA() {
+function getClient() {
   return td().getClient();
 }
 function tj() {
   return td().getScope();
 }
 function tC(e) {
-  let t = tA(),
+  let t = getClient(),
     n = th(),
     r = tj(),
     {
@@ -1359,51 +1335,20 @@ function tT() {
 function tR() {
   let e = th(),
     t = tj(),
-    n = tA(),
+    n = getClient(),
     r = t.getSession() || e.getSession();
   r && n && n.captureSession && n.captureSession(r);
 }
 function tM(e = !1) {
   e ? tT() : tR();
 }
-var hostBridge = s(771),
-  React = s(1594),
-  ReactDOM = s(8997);
-let tF = React.createContext(void 0),
-  tL = React.createContext(!1);
-function tB(e, t) {
-  return e || (t && "u" > typeof window ? (window.ReactQueryClientContext || (window.ReactQueryClientContext = tF), window.ReactQueryClientContext) : tF);
-}
-let tU = ({
-    context: e
-  } = {}) => {
-    let t = React.useContext(tB(e, React.useContext(tL)));
-    if (!t) throw Error("No QueryClient set, use QueryClientProvider to set one");
-    return t;
-  },
-  QueryProvider = ({
-    client: e,
-    children: t,
-    context: n,
-    contextSharing: r = !1
-  }) => {
-    React.useEffect(() => (e.mount(), () => {
-      e.unmount();
-    }), [e]);
-    let i = tB(n, r);
-    return React.createElement(tL.Provider, {
-      value: !n && r
-    }, React.createElement(i.Provider, {
-      value: e
-    }, t));
-  },
-  tW = [];
+let tW = [];
 function tH(e, t) {
   for (let n of t) n && n.afterAllSetup && n.afterAllSetup(e);
 }
 function tV(e, t, n) {
   if (n[t.name]) {
-    eU && ey.log(`Integration skipped because it was already installed: ${t.name}`);
+    eU && diagnosticsLogger.log(`Integration skipped because it was already installed: ${t.name}`);
     return;
   }
   if (n[t.name] = t, -1 === tW.indexOf(t.name) && (t.setupOnce(ez, td), tW.push(t.name)), t.setup && "function" == typeof t.setup && t.setup(e), e.on && "function" == typeof t.preprocessEvent) {
@@ -1415,7 +1360,7 @@ function tV(e, t, n) {
       r = (t, r) => n(t, r, e);
     r.id = t.name, e.addEventProcessor(r);
   }
-  eU && ey.log(`Integration installed: ${t.name}`);
+  eU && diagnosticsLogger.log(`Integration installed: ${t.name}`);
 }
 function tz(e, t) {
   let n = function (...e) {
@@ -1444,7 +1389,7 @@ let t$ = [/^Script error\.?$/, /^Javascript error: Script error\.? on line 0$/, 
           return "SentryError" === e.exception.values[0].type;
         } catch (e) {}
         return !1;
-      }(i) ? (eU && ey.warn(`Event dropped due to being internal Sentry Error.
+      }(i) ? (eU && diagnosticsLogger.warn(`Event dropped due to being internal Sentry Error.
 Event: ${eR(i)}`), 0) : (a = i, s = o.ignoreErrors, !a.type && s && s.length && function (e) {
         let t,
           n = [];
@@ -1452,8 +1397,8 @@ Event: ${eR(i)}`), 0) : (a = i, s = o.ignoreErrors, !a.type && s && s.length && 
         try {
           t = e.exception.values[e.exception.values.length - 1];
         } catch (e) {}
-        return t && t.value && (n.push(t.value), t.type && n.push(`${t.type}: ${t.value}`)), eU && 0 === n.length && ey.error(`Could not extract message for event ${eR(e)}`), n;
-      }(a).some(e => e_(e, s))) ? (eU && ey.warn(`Event dropped due to being matched by \`ignoreErrors\` option.
+        return t && t.value && (n.push(t.value), t.type && n.push(`${t.type}: ${t.value}`)), eU && 0 === n.length && diagnosticsLogger.error(`Could not extract message for event ${eR(e)}`), n;
+      }(a).some(e => e_(e, s))) ? (eU && diagnosticsLogger.warn(`Event dropped due to being matched by \`ignoreErrors\` option.
 Event: ${eR(i)}`), 0) : !function (e, t) {
         if ("transaction" !== e.type || !t || !t.length) return !1;
         let n = e.transaction;
@@ -1466,11 +1411,11 @@ Event: ${eR(i)}`), 0) : !function (e, t) {
         if (!t || !t.length) return !0;
         let n = tQ(e);
         return !n || e_(n, t);
-      }(i, o.allowUrls) || (eU && ey.warn(`Event dropped due to not being matched by \`allowUrls\` option.
+      }(i, o.allowUrls) || (eU && diagnosticsLogger.warn(`Event dropped due to not being matched by \`allowUrls\` option.
 Event: ${eR(i)}.
-Url: ${tQ(i)}`), 0) : (eU && ey.warn(`Event dropped due to being matched by \`denyUrls\` option.
+Url: ${tQ(i)}`), 0) : (eU && diagnosticsLogger.warn(`Event dropped due to being matched by \`denyUrls\` option.
 Event: ${eR(i)}.
-Url: ${tQ(i)}`), 0) : (eU && ey.warn(`Event dropped due to being matched by \`ignoreTransactions\` option.
+Url: ${tQ(i)}`), 0) : (eU && diagnosticsLogger.warn(`Event dropped due to being matched by \`ignoreTransactions\` option.
 Event: ${eR(i)}`), 0)) ? t : null;
     }
   });
@@ -1488,7 +1433,7 @@ function tQ(e) {
       return null;
     }(t) : null;
   } catch (t) {
-    return eU && ey.error(`Cannot extract url for event ${eR(e)}`), null;
+    return eU && diagnosticsLogger.error(`Cannot extract url for event ${eR(e)}`), null;
   }
 }
 tz(tK, tY);
@@ -1501,7 +1446,7 @@ let tX = "FunctionToString",
       try {
         Function.prototype.toString = function (...e) {
           let n = eO(this),
-            r = tJ.has(tA()) && void 0 !== n ? n : this;
+            r = tJ.has(getClient()) && void 0 !== n ? n : this;
           return t.apply(r, e);
         };
       } catch (e) {}
@@ -1566,7 +1511,7 @@ function t5(e) {
       projectId: n,
       protocol: r
     } = e;
-    return !["protocol", "publicKey", "host", "projectId"].find(t => !e[t] && (ey.error(`Invalid Sentry Dsn: ${t} missing`), !0)) && (n.match(/^\d+$/) ? "http" !== r && "https" !== r ? (ey.error(`Invalid Sentry Dsn: Invalid protocol ${r}`), !1) : !(t && isNaN(parseInt(t, 10))) || (ey.error(`Invalid Sentry Dsn: Invalid port ${t}`), !1) : (ey.error(`Invalid Sentry Dsn: Invalid projectId ${n}`), !1));
+    return !["protocol", "publicKey", "host", "projectId"].find(t => !e[t] && (diagnosticsLogger.error(`Invalid Sentry Dsn: ${t} missing`), !0)) && (n.match(/^\d+$/) ? "http" !== r && "https" !== r ? (diagnosticsLogger.error(`Invalid Sentry Dsn: Invalid protocol ${r}`), !1) : !(t && isNaN(parseInt(t, 10))) || (diagnosticsLogger.error(`Invalid Sentry Dsn: Invalid port ${t}`), !1) : (diagnosticsLogger.error(`Invalid Sentry Dsn: Invalid projectId ${n}`), !1));
   }(t)) return t;
 }
 function t3(e) {
@@ -1598,7 +1543,7 @@ function nt(e, t) {
   if (n) for (let r of n) try {
     r(t);
   } catch (t) {
-    ep && ey.error(`Error while triggering instrumentation handler.
+    ep && diagnosticsLogger.error(`Error while triggering instrumentation handler.
 Type: ${e}
 Name: ${tw(r)}
 Error:`, t);
@@ -1685,7 +1630,7 @@ class nl extends Error {
 let nc = "Not capturing exception because it's already been captured.";
 class nf {
   constructor(e) {
-    if (this._options = e, this._integrations = {}, this._integrationsInitialized = !1, this._numProcessing = 0, this._outcomes = {}, this._hooks = {}, this._eventProcessors = [], e.dsn ? this._dsn = t5(e.dsn) : eU && ey.warn("No DSN provided, client will not send events."), this._dsn) {
+    if (this._options = e, this._integrations = {}, this._integrationsInitialized = !1, this._numProcessing = 0, this._outcomes = {}, this._hooks = {}, this._eventProcessors = [], e.dsn ? this._dsn = t5(e.dsn) : eU && diagnosticsLogger.warn("No DSN provided, client will not send events."), this._dsn) {
       const t = function (e, t = {}) {
         var n;
         let r = "string" == typeof t ? t : t.tunnel,
@@ -1708,7 +1653,7 @@ class nf {
   }
   captureException(e, t, n) {
     if (eN(e)) {
-      eU && ey.log(nc);
+      eU && diagnosticsLogger.log(nc);
       return;
     }
     let r = t && t.event_id;
@@ -1726,7 +1671,7 @@ class nf {
   }
   captureEvent(e, t, n) {
     if (t && t.originalException && eN(t.originalException)) {
-      eU && ey.log(nc);
+      eU && diagnosticsLogger.log(nc);
       return;
     }
     let r = t && t.event_id,
@@ -1736,7 +1681,7 @@ class nf {
     })), r;
   }
   captureSession(e) {
-    "string" != typeof e.release ? eU && ey.warn("Discarded session because of missing or non-string release") : (this.sendSession(e), eK(e, {
+    "string" != typeof e.release ? eU && diagnosticsLogger.warn("Discarded session because of missing or non-string release") : (this.sendSession(e), eK(e, {
       init: !1
     }));
   }
@@ -1781,7 +1726,7 @@ class nf {
     try {
       return this._integrations[e.id] || null;
     } catch (t) {
-      return eU && ey.warn(`Cannot retrieve integration ${e.id} from the current Client`), null;
+      return eU && diagnosticsLogger.warn(`Cannot retrieve integration ${e.id} from the current Client`), null;
     }
   }
   addIntegration(e) {
@@ -1847,13 +1792,13 @@ class nf {
     if (this._options.sendClientReports) {
       let r = "number" == typeof n ? n : 1,
         i = `${e}:${t}`;
-      eU && ey.log(`Recording outcome: "${i}"${r > 1 ? ` (${r} times)` : ""}`), this._outcomes[i] = (this._outcomes[i] || 0) + r;
+      eU && diagnosticsLogger.log(`Recording outcome: "${i}"${r > 1 ? ` (${r} times)` : ""}`), this._outcomes[i] = (this._outcomes[i] || 0) + r;
     }
   }
   captureAggregateMetrics(e) {
     var t, n, r;
     let i, o;
-    eU && ey.log(`Flushing aggregated metrics, number of metrics: ${e.length}`);
+    eU && diagnosticsLogger.log(`Flushing aggregated metrics, number of metrics: ${e.length}`);
     let a = (t = this._dsn, n = this._options._metadata, r = this._options.tunnel, i = {
       sent_at: new Date().toISOString()
     }, n && n.sdk && (i.sdk = {
@@ -2060,7 +2005,7 @@ class nf {
   }
   _captureEvent(e, t = {}, n) {
     return this._processEvent(e, t, n).then(e => e.event_id, e => {
-      eU && ("log" === e.logLevel ? ey.log(e.message) : ey.warn(e));
+      eU && ("log" === e.logLevel ? diagnosticsLogger.log(e.message) : diagnosticsLogger.warn(e));
     });
   }
   _processEvent(e, t, n) {
@@ -2139,9 +2084,9 @@ Reason: ${e}`);
   }
   _sendEnvelope(e) {
     if (this.emit("beforeEnvelope", e), this._isEnabled() && this._transport) return this._transport.send(e).then(null, e => {
-      eU && ey.error("Error while sending event:", e);
+      eU && diagnosticsLogger.error("Error while sending event:", e);
     });
-    eU && ey.error("Transport disabled");
+    eU && diagnosticsLogger.error("Transport disabled");
   }
   _clearOutcomes() {
     let e = this._outcomes;
@@ -2221,8 +2166,8 @@ function nw(e, t, n, r, i) {
       "DOMException.code": `${t.code}`
     }), o;
   }
-  return Z(t) ? nv(e, t) : (ea(t) || es(t) ? eD(o = function (e, t, n, r) {
-    let i = tA(),
+  return isErrorLike(t) ? nv(e, t) : (ea(t) || es(t) ? eD(o = function (e, t, n, r) {
+    let i = getClient(),
       o = i && i.getOptions().normalizeDepth,
       a = {
         exception: {
@@ -2325,11 +2270,11 @@ function nS(e, t = {}, n) {
     } catch (e) {
       throw nE++, setTimeout(() => {
         nE--;
-      }), tk(n => {
+      }), withScope(n => {
         n.addEventProcessor(e => (t.mechanism && (eM(e, void 0, void 0), eD(e, t.mechanism)), e.extra = {
           ...e.extra,
           arguments: r
-        }, e)), tx(e);
+        }, e)), captureException(e);
       }), e;
     }
   };
@@ -2363,7 +2308,7 @@ class nx extends nf {
   }
   captureUserFeedback(e) {
     if (!this._isEnabled()) {
-      ng && ey.warn("SDK not enabled, will not capture user feedback.");
+      ng && diagnosticsLogger.warn("SDK not enabled, will not capture user feedback.");
       return;
     }
     let t = function (e, {
@@ -2400,14 +2345,14 @@ class nx extends nf {
     var e;
     let t = this._clearOutcomes();
     if (0 === t.length) {
-      ng && ey.log("No outcomes to send");
+      ng && diagnosticsLogger.log("No outcomes to send");
       return;
     }
     if (!this._dsn) {
-      ng && ey.log("No dsn provided, will not send outcomes");
+      ng && diagnosticsLogger.log("No dsn provided, will not send outcomes");
       return;
     }
-    ng && ey.log("Sending outcomes:", t);
+    ng && diagnosticsLogger.log("Sending outcomes:", t);
     let n = ni((e = this._options.tunnel && t1(this._dsn)) ? {
       dsn: e
     } : {}, [[{
@@ -2570,7 +2515,7 @@ function nR() {
       let n = t.createElement("iframe");
       n.hidden = !0, t.head.appendChild(n), n.contentWindow && n.contentWindow.fetch && (e = t6(n.contentWindow.fetch)), t.head.removeChild(n);
     } catch (e) {
-      ep && ey.warn("Could not create sandbox iframe for pure fetch check, bailing to window.fetch: ", e);
+      ep && diagnosticsLogger.warn("Could not create sandbox iframe for pure fetch check, bailing to window.fetch: ", e);
     }
     return e;
   })() && eE(Y, "fetch", function (e) {
@@ -2661,7 +2606,7 @@ let nF = "Breadcrumbs",
         let l;
         t.console && (n = e, t7(l = "console", function (e) {
           var t;
-          if (tA() !== n) return;
+          if (getClient() !== n) return;
           let r = {
             category: "console",
             data: {
@@ -2678,10 +2623,10 @@ let nF = "Breadcrumbs",
           });
         }), ne(l, nO)), t.dom && (t7("dom", (r = e, i = t.dom, function (e) {
           let t, n;
-          if (tA() !== r) return;
+          if (getClient() !== r) return;
           let o = "object" == typeof i ? i.serializeAttribute : void 0,
             a = "object" == typeof i && "number" == typeof i.maxStringLength ? i.maxStringLength : void 0;
-          a && a > 1024 && (ng && ey.warn(`\`dom.maxStringLength\` cannot exceed 1024, but a value of ${a} was configured. Sentry will use 1024 instead.`), a = 1024), "string" == typeof o && (o = [o]);
+          a && a > 1024 && (ng && diagnosticsLogger.warn(`\`dom.maxStringLength\` cannot exceed 1024, but a value of ${a} was configured. Sentry will use 1024 instead.`), a = 1024), "string" == typeof o && (o = [o]);
           try {
             var s;
             let r = e.event,
@@ -2706,7 +2651,7 @@ let nF = "Breadcrumbs",
             global: e.global
           });
         })), ne("dom", nP)), t.xhr && nj((o = e, function (e) {
-          if (tA() !== o) return;
+          if (getClient() !== o) return;
           let {
               startTimestamp: t,
               endTimestamp: n
@@ -2734,7 +2679,7 @@ let nF = "Breadcrumbs",
             endTimestamp: n
           });
         })), t.fetch && nT((a = e, function (e) {
-          if (tA() !== a) return;
+          if (getClient() !== a) return;
           let {
             startTimestamp: t,
             endTimestamp: n
@@ -2766,7 +2711,7 @@ let nF = "Breadcrumbs",
             });
           }
         })), t.history && nn((s = e, function (e) {
-          if (tA() !== s) return;
+          if (getClient() !== s) return;
           let t = e.from,
             n = e.to,
             r = nI(Y.location.href),
@@ -2780,7 +2725,7 @@ let nF = "Breadcrumbs",
             }
           });
         })), t.sentry && e.on && e.on("beforeSendEvent", (u = e, function (e) {
-          tA() === u && tP({
+          getClient() === u && tP({
             category: `sentry.${"transaction" === e.type ? "transaction" : "event"}`,
             event_id: e.event_id,
             level: e.level,
@@ -2804,7 +2749,7 @@ let nB = "Dedupe",
         try {
           var n, r, i, o, a, s;
           let u, l, c, f;
-          if (n = t, (r = e) && (i = n, o = r, u = i.message, l = o.message, (u || l) && (!u || l) && (u || !l) && u === l && nW(i, o) && nq(i, o) && 1 || (a = n, s = r, c = nH(s), f = nH(a), c && f && c.type === f.type && c.value === f.value && nW(a, s) && nq(a, s)))) return ng && ey.warn("Event dropped due to being a duplicate of previously captured event."), null;
+          if (n = t, (r = e) && (i = n, o = r, u = i.message, l = o.message, (u || l) && (!u || l) && (u || !l) && u === l && nW(i, o) && nq(i, o) && 1 || (a = n, s = r, c = nH(s), f = nH(a), c && f && c.type === f.type && c.value === f.value && nW(a, s) && nq(a, s)))) return ng && diagnosticsLogger.warn("Event dropped due to being a duplicate of previously captured event."), null;
         } catch (e) {}
         return e = t;
       }
@@ -2892,7 +2837,7 @@ let nX = "GlobalHandlers",
               stackParser: l,
               attachStacktrace: c
             } = n1();
-          if (tA() !== n || nE > 0) return;
+          if (getClient() !== n || nE > 0) return;
           let {
               msg: f,
               url: d,
@@ -2921,7 +2866,7 @@ let nX = "GlobalHandlers",
             stackParser: n,
             attachStacktrace: i
           } = n1();
-          if (tA() !== r || nE > 0) return;
+          if (getClient() !== r || nE > 0) return;
           let o = function (e) {
               if (eo(e)) return e;
               try {
@@ -2973,10 +2918,10 @@ function nZ(e, t, n, r) {
   }), e;
 }
 function n0(e) {
-  ng && ey.log(`Global Handler attached: ${e}`);
+  ng && diagnosticsLogger.log(`Global Handler attached: ${e}`);
 }
 function n1() {
-  let e = tA();
+  let e = getClient();
   return e && e.getOptions() || {
     stackParser: () => [],
     attachStacktrace: !1
@@ -3303,7 +3248,7 @@ ${JSON.stringify(t)}
           return t;
         }(i);
       }(a, e.textEncoder)
-    }).then(e => (void 0 !== e.statusCode && (e.statusCode < 200 || e.statusCode >= 300) && eU && ey.warn(`Sentry responded with status code ${e.statusCode} to sent event.`), r = function (e, {
+    }).then(e => (void 0 !== e.statusCode && (e.statusCode < 200 || e.statusCode >= 300) && eU && diagnosticsLogger.warn(`Sentry responded with status code ${e.statusCode} to sent event.`), r = function (e, {
       statusCode: t,
       headers: n
     }, r = Date.now()) {
@@ -3327,7 +3272,7 @@ ${JSON.stringify(t)}
     }(r, e), e), e => {
       throw s("network_error"), e;
     })).then(e => e, e => {
-      if (e instanceof nl) return eU && ey.error("Skipped sending event because buffer is full."), s("queue_overflow"), eq();
+      if (e instanceof nl) return eU && diagnosticsLogger.error("Skipped sending event because buffer is full."), s("queue_overflow"), eq();
       throw e;
     });
   }
@@ -3350,7 +3295,7 @@ function rg(e, t = function () {
     let r = n.contentWindow;
     r && r.fetch && (t = r.fetch), e.head.removeChild(n);
   } catch (e) {
-    ng && ey.warn("Could not create sandbox iframe for pure fetch check, bailing to window.fetch: ", e);
+    ng && diagnosticsLogger.warn("Could not create sandbox iframe for pure fetch check, bailing to window.fetch: ", e);
   }
   return y = t.bind(Y);
 }()) {
@@ -3398,9 +3343,9 @@ function rm(e) {
   });
 }
 let rv = [tY(), tZ(), re(), nL(), nJ(), n8(), nU(), n5()],
-  ry = (e = {}, t = td()) => {
+  showReportDialog = (e = {}, t = td()) => {
     if (!Y.document) {
-      ng && ey.error("Global document not defined in showReportDialog call");
+      ng && diagnosticsLogger.error("Global document not defined in showReportDialog call");
       return;
     }
     let {
@@ -3409,7 +3354,7 @@ let rv = [tY(), tZ(), re(), nL(), nJ(), n8(), nU(), n5()],
       } = t.getStackTop(),
       i = e.dsn || n && n.getDsn();
     if (!i) {
-      ng && ey.error("DSN not configured for showReportDialog call");
+      ng && diagnosticsLogger.error("DSN not configured for showReportDialog call");
       return;
     }
     r && (e.user = {
@@ -3443,7 +3388,7 @@ let rv = [tY(), tZ(), re(), nL(), nJ(), n8(), nU(), n5()],
       Y.addEventListener("message", e);
     }
     let s = Y.document.head || Y.document.body;
-    s ? s.appendChild(o) : ng && ey.error("Not injecting report dialog. No injection point found in HTML");
+    s ? s.appendChild(o) : ng && diagnosticsLogger.error("Not injecting report dialog. No injection point found in HTML");
   };
 function rb(e) {
   let t = a ? a.get(e) : void 0;
@@ -3611,7 +3556,7 @@ class rP {
         i = e9(t).description || "< unknown name >",
         o = n.spanContext().spanId,
         a = `[Tracing] Starting '${r}' span on transaction '${i}' (${o}).`;
-      ey.log(a), this._logMessage = a;
+      diagnosticsLogger.log(a), this._logMessage = a;
     }
     return t;
   }
@@ -3656,7 +3601,7 @@ class rP {
     let t = eQ(this);
     if (eU && t && t.spanContext().spanId !== this._spanId) {
       let e = this._logMessage;
-      e && ey.log(e.replace("Starting", "Finishing"));
+      e && diagnosticsLogger.log(e.replace("Starting", "Finishing"));
     }
     this._endTime = e6(e);
   }
@@ -3724,7 +3669,7 @@ class rP {
 }
 function rk(e) {
   if ("boolean" == typeof __SENTRY_TRACING__ && !__SENTRY_TRACING__) return !1;
-  let t = tA(),
+  let t = getClient(),
     n = e || t && t.getOptions();
   return !!n && (n.enableTracing || "tracesSampleRate" in n || "tracesSampler" in n);
 }
@@ -3886,10 +3831,10 @@ class rR extends rP {
   }
   _finishTransaction(e) {
     if (void 0 !== this._endTime) return;
-    this._name || (eU && ey.warn("Transaction has no name, falling back to `<unlabeled transaction>`."), this._name = "<unlabeled transaction>"), super.end(e);
+    this._name || (eU && diagnosticsLogger.warn("Transaction has no name, falling back to `<unlabeled transaction>`."), this._name = "<unlabeled transaction>"), super.end(e);
     let t = this._hub.getClient();
     if (t && t.emit && t.emit("finishTransaction", this), !0 !== this._sampled) {
-      eU && ey.log("[Tracing] Discarding transaction because its trace was not chosen to be sampled."), t && t.recordDroppedEvent("sample_rate", "transaction");
+      eU && diagnosticsLogger.log("[Tracing] Discarding transaction because its trace was not chosen to be sampled."), t && t.recordDroppedEvent("sample_rate", "transaction");
       return;
     }
     let n = this.spanRecorder ? this.spanRecorder.spans.filter(e => e !== this && e9(e).timestamp) : [];
@@ -3936,7 +3881,7 @@ class rR extends rP {
           }
         })
       };
-    return Object.keys(this._measurements).length > 0 && (eU && ey.log("[Measurements] Adding measurements to transaction", JSON.stringify(this._measurements, void 0, 2)), s.measurements = this._measurements), eU && ey.log(`[Tracing] Finishing ${this.op} transaction: ${this._name}.`), s;
+    return Object.keys(this._measurements).length > 0 && (eU && diagnosticsLogger.log("[Measurements] Adding measurements to transaction", JSON.stringify(this._measurements, void 0, 2)), s.measurements = this._measurements), eU && diagnosticsLogger.log(`[Tracing] Finishing ${this.op} transaction: ${this._name}.`), s;
   }
 }
 let rM = {
@@ -3958,17 +3903,17 @@ class rD extends rO {
 }
 class rN extends rR {
   constructor(e, t, n = rM.idleTimeout, r = rM.finalTimeout, i = rM.heartbeatInterval, o = !1, a = !1) {
-    super(e, t), this._idleHub = t, this._idleTimeout = n, this._finalTimeout = r, this._heartbeatInterval = i, this._onScope = o, this.activities = {}, this._heartbeatCounter = 0, this._finished = !1, this._idleTimeoutCanceledPermanently = !1, this._beforeFinishCallbacks = [], this._finishReason = "externalFinish", this._autoFinishAllowed = !a, o && (eU && ey.log(`Setting idle transaction on scope. Span ID: ${this.spanContext().spanId}`), t.getScope().setSpan(this)), a || this._restartIdleTimeout(), setTimeout(() => {
+    super(e, t), this._idleHub = t, this._idleTimeout = n, this._finalTimeout = r, this._heartbeatInterval = i, this._onScope = o, this.activities = {}, this._heartbeatCounter = 0, this._finished = !1, this._idleTimeoutCanceledPermanently = !1, this._beforeFinishCallbacks = [], this._finishReason = "externalFinish", this._autoFinishAllowed = !a, o && (eU && diagnosticsLogger.log(`Setting idle transaction on scope. Span ID: ${this.spanContext().spanId}`), t.getScope().setSpan(this)), a || this._restartIdleTimeout(), setTimeout(() => {
       this._finished || (this.setStatus("deadline_exceeded"), this._finishReason = "finalTimeout", this.end());
     }, this._finalTimeout);
   }
   end(e) {
     let t = e6(e);
     if (this._finished = !0, this.activities = {}, "ui.action.click" === this.op && this.setAttribute("finishReason", this._finishReason), this.spanRecorder) {
-      for (let e of (eU && ey.log("[Tracing] finishing IdleTransaction", new Date(1e3 * t).toISOString(), this.op), this._beforeFinishCallbacks)) e(this, t);
+      for (let e of (eU && diagnosticsLogger.log("[Tracing] finishing IdleTransaction", new Date(1e3 * t).toISOString(), this.op), this._beforeFinishCallbacks)) e(this, t);
       this.spanRecorder.spans = this.spanRecorder.spans.filter(e => {
         if (e.spanContext().spanId === this.spanContext().spanId) return !0;
-        !e9(e).timestamp && (e.setStatus("cancelled"), e.end(t), eU && ey.log("[Tracing] cancelling span since transaction ended early", JSON.stringify(e, void 0, 2)));
+        !e9(e).timestamp && (e.setStatus("cancelled"), e.end(t), eU && diagnosticsLogger.log("[Tracing] cancelling span since transaction ended early", JSON.stringify(e, void 0, 2)));
         let {
             start_timestamp: n,
             timestamp: r
@@ -3978,11 +3923,11 @@ class rN extends rR {
           a = r && n && r - n < o;
         if (eU) {
           let t = JSON.stringify(e, void 0, 2);
-          i ? a || ey.log("[Tracing] discarding Span since it finished after Transaction final timeout", t) : ey.log("[Tracing] discarding Span since it happened after Transaction was finished", t);
+          i ? a || diagnosticsLogger.log("[Tracing] discarding Span since it finished after Transaction final timeout", t) : diagnosticsLogger.log("[Tracing] discarding Span since it happened after Transaction was finished", t);
         }
         return i && a;
-      }), eU && ey.log("[Tracing] flushing IdleTransaction");
-    } else eU && ey.log("[Tracing] No active IdleTransaction");
+      }), eU && diagnosticsLogger.log("[Tracing] flushing IdleTransaction");
+    } else eU && diagnosticsLogger.log("[Tracing] No active IdleTransaction");
     if (this._onScope) {
       let e = this._idleHub.getScope();
       e.getTransaction() === this && e.setSpan(void 0);
@@ -4000,7 +3945,7 @@ class rN extends rR {
         n = e => {
           this._finished || this._popActivity(e);
         };
-      this.spanRecorder = new rD(t, n, this.spanContext().spanId, e), eU && ey.log("Starting heartbeat"), this._pingHeartbeat();
+      this.spanRecorder = new rD(t, n, this.spanContext().spanId, e), eU && diagnosticsLogger.log("Starting heartbeat"), this._pingHeartbeat();
     }
     this.spanRecorder.add(this);
   }
@@ -4015,7 +3960,7 @@ class rN extends rR {
     this._finishReason = e;
   }
   sendAutoFinishSignal() {
-    this._autoFinishAllowed || (eU && ey.log("[Tracing] Received finish signal for idle transaction."), this._restartIdleTimeout(), this._autoFinishAllowed = !0);
+    this._autoFinishAllowed || (eU && diagnosticsLogger.log("[Tracing] Received finish signal for idle transaction."), this._restartIdleTimeout(), this._autoFinishAllowed = !0);
   }
   _restartIdleTimeout(e) {
     this.cancelIdleTimeout(), this._idleTimeoutID = setTimeout(() => {
@@ -4025,10 +3970,10 @@ class rN extends rR {
   _pushActivity(e) {
     this.cancelIdleTimeout(void 0, {
       restartOnChildSpanChange: !this._idleTimeoutCanceledPermanently
-    }), eU && ey.log(`[Tracing] pushActivity: ${e}`), this.activities[e] = !0, eU && ey.log("[Tracing] new activities count", Object.keys(this.activities).length);
+    }), eU && diagnosticsLogger.log(`[Tracing] pushActivity: ${e}`), this.activities[e] = !0, eU && diagnosticsLogger.log("[Tracing] new activities count", Object.keys(this.activities).length);
   }
   _popActivity(e) {
-    if (this.activities[e] && (eU && ey.log(`[Tracing] popActivity ${e}`), delete this.activities[e], eU && ey.log("[Tracing] new activities count", Object.keys(this.activities).length)), 0 === Object.keys(this.activities).length) {
+    if (this.activities[e] && (eU && diagnosticsLogger.log(`[Tracing] popActivity ${e}`), delete this.activities[e], eU && diagnosticsLogger.log("[Tracing] new activities count", Object.keys(this.activities).length)), 0 === Object.keys(this.activities).length) {
       let e = eL();
       this._idleTimeoutCanceledPermanently ? this._autoFinishAllowed && (this._finishReason = "cancelled", this.end(e)) : this._restartIdleTimeout(e + this._idleTimeout / 1e3);
     }
@@ -4036,10 +3981,10 @@ class rN extends rR {
   _beat() {
     if (this._finished) return;
     let e = Object.keys(this.activities).join("");
-    e === this._prevHeartbeatString ? this._heartbeatCounter++ : this._heartbeatCounter = 1, this._prevHeartbeatString = e, this._heartbeatCounter >= 3 ? this._autoFinishAllowed && (eU && ey.log("[Tracing] Transaction finished because of no change for 3 heart beats"), this.setStatus("deadline_exceeded"), this._finishReason = "heartbeatFailed", this.end()) : this._pingHeartbeat();
+    e === this._prevHeartbeatString ? this._heartbeatCounter++ : this._heartbeatCounter = 1, this._prevHeartbeatString = e, this._heartbeatCounter >= 3 ? this._autoFinishAllowed && (eU && diagnosticsLogger.log("[Tracing] Transaction finished because of no change for 3 heart beats"), this.setStatus("deadline_exceeded"), this._finishReason = "heartbeatFailed", this.end()) : this._pingHeartbeat();
   }
   _pingHeartbeat() {
-    eU && ey.log(`pinging Heartbeat -> current counter: ${this._heartbeatCounter}`), setTimeout(() => {
+    eU && diagnosticsLogger.log(`pinging Heartbeat -> current counter: ${this._heartbeatCounter}`), setTimeout(() => {
       this._beat();
     }, this._heartbeatInterval);
   }
@@ -4052,15 +3997,15 @@ function rL() {
   let e = rI();
   if (e) {
     let t = "internal_error";
-    eU && ey.log(`[Tracing] Transaction: ${t} -> Global error occured`), e.setStatus(t);
+    eU && diagnosticsLogger.log(`[Tracing] Transaction: ${t} -> Global error occured`), e.setStatus(t);
   }
 }
 function rB(e, t, n) {
   let r;
-  return rk(t) ? void 0 !== e.sampled ? e.setAttribute(r_, Number(e.sampled)) : ("function" == typeof t.tracesSampler ? (r = t.tracesSampler(n), e.setAttribute(r_, Number(r))) : void 0 !== n.parentSampled ? r = n.parentSampled : void 0 !== t.tracesSampleRate ? (r = t.tracesSampleRate, e.setAttribute(r_, Number(r))) : (r = 1, e.setAttribute(r_, r)), rU(r)) ? r ? (e.sampled = Math.random() < r, e.sampled) ? eU && ey.log(`[Tracing] starting ${e.op} transaction - ${e9(e).description}`) : eU && ey.log(`[Tracing] Discarding transaction because it's not included in the random sample (sampling rate = ${Number(r)})`) : (eU && ey.log(`[Tracing] Discarding transaction because ${"function" == typeof t.tracesSampler ? "tracesSampler returned 0 or false" : "a negative sampling decision was inherited or tracesSampleRate is set to 0"}`), e.sampled = !1) : (eU && ey.warn("[Tracing] Discarding transaction because of invalid sample rate."), e.sampled = !1) : e.sampled = !1, e;
+  return rk(t) ? void 0 !== e.sampled ? e.setAttribute(r_, Number(e.sampled)) : ("function" == typeof t.tracesSampler ? (r = t.tracesSampler(n), e.setAttribute(r_, Number(r))) : void 0 !== n.parentSampled ? r = n.parentSampled : void 0 !== t.tracesSampleRate ? (r = t.tracesSampleRate, e.setAttribute(r_, Number(r))) : (r = 1, e.setAttribute(r_, r)), rU(r)) ? r ? (e.sampled = Math.random() < r, e.sampled) ? eU && diagnosticsLogger.log(`[Tracing] starting ${e.op} transaction - ${e9(e).description}`) : eU && diagnosticsLogger.log(`[Tracing] Discarding transaction because it's not included in the random sample (sampling rate = ${Number(r)})`) : (eU && diagnosticsLogger.log(`[Tracing] Discarding transaction because ${"function" == typeof t.tracesSampler ? "tracesSampler returned 0 or false" : "a negative sampling decision was inherited or tracesSampleRate is set to 0"}`), e.sampled = !1) : (eU && diagnosticsLogger.warn("[Tracing] Discarding transaction because of invalid sample rate."), e.sampled = !1) : e.sampled = !1, e;
 }
 function rU(e) {
-  return el(e) || "number" != typeof e && "boolean" != typeof e ? (eU && ey.warn(`[Tracing] Given sample rate is invalid. Sample rate must be a boolean or a number between 0 and 1. Got ${JSON.stringify(e)} of type ${JSON.stringify(typeof e)}.`), !1) : !(e < 0) && !(e > 1) || (eU && ey.warn(`[Tracing] Given sample rate is invalid. Sample rate must be between 0 and 1. Got ${e}.`), !1);
+  return el(e) || "number" != typeof e && "boolean" != typeof e ? (eU && diagnosticsLogger.warn(`[Tracing] Given sample rate is invalid. Sample rate must be a boolean or a number between 0 and 1. Got ${JSON.stringify(e)} of type ${JSON.stringify(typeof e)}.`), !1) : !(e < 0) && !(e > 1) || (eU && diagnosticsLogger.warn(`[Tracing] Given sample rate is invalid. Sample rate must be between 0 and 1. Got ${e}.`), !1);
 }
 function rq() {
   let e = this.getScope().getSpan();
@@ -4073,7 +4018,7 @@ function rW(e, t) {
     r = n && n.getOptions() || {},
     i = r.instrumenter || "sentry",
     o = e.instrumenter || "sentry";
-  i !== o && (eU && ey.error(`A transaction was started with instrumenter=\`${o}\`, but the SDK is configured with the \`${i}\` instrumenter.
+  i !== o && (eU && diagnosticsLogger.error(`A transaction was started with instrumenter=\`${o}\`, but the SDK is configured with the \`${i}\` instrumenter.
 The transaction will not be sampled. Please use the ${i} instrumentation to start transactions.`), e.sampled = !1);
   let a = new rR(e, this);
   return (a = rB(a, r, {
@@ -4216,7 +4161,7 @@ function ir(e, t) {
   if (n && n.length) for (let r of n) try {
     r(t);
   } catch (t) {
-    rV && ey.error(`Error while triggering instrumentation handler.
+    rV && diagnosticsLogger.error(`Error while triggering instrumentation handler.
 Type: ${e}
 Name: ${tw(r)}
 Error:`, t);
@@ -4522,7 +4467,7 @@ np(b = {
                 if (!t) return;
                 let n = im(eB),
                   r = im(t.startTime);
-                rV && ey.log("[Measurements] Adding FID"), ib.fid = {
+                rV && diagnosticsLogger.log("[Measurements] Adding FID"), ib.fid = {
                   value: e.value,
                   unit: "millisecond"
                 }, ib["mark.fid"] = {
@@ -4536,7 +4481,7 @@ np(b = {
                 metric: e
               }) => {
                 let t = e.entries[e.entries.length - 1];
-                t && (rV && ey.log("[Measurements] Adding CLS"), ib.cls = {
+                t && (rV && diagnosticsLogger.log("[Measurements] Adding CLS"), ib.cls = {
                   value: e.value,
                   unit: ""
                 }, g = t);
@@ -4547,7 +4492,7 @@ np(b = {
                 metric: e
               }) => {
                 let t = e.entries[e.entries.length - 1];
-                t && (rV && ey.log("[Measurements] Adding LCP"), ib.lcp = {
+                t && (rV && diagnosticsLogger.log("[Measurements] Adding LCP"), ib.lcp = {
                   value: e.value,
                   unit: "millisecond"
                 }, p = t);
@@ -4555,7 +4500,7 @@ np(b = {
               i = il("ttfb", ({
                 metric: e
               }) => {
-                e.entries[e.entries.length - 1] && (rV && ey.log("[Measurements] Adding TTFB"), ib.ttfb = {
+                e.entries[e.entries.length - 1] && (rV && diagnosticsLogger.log("[Measurements] Adding TTFB"), ib.ttfb = {
                   value: e.value,
                   unit: "millisecond"
                 });
@@ -4577,7 +4522,7 @@ np(b = {
             let u;
             if (void 0 === e.value) return;
             let l = e.entries.find(t => t.duration === e.value && void 0 !== iw[t.name]),
-              c = tA();
+              c = getClient();
             if (!l || !c) return;
             let f = iw[l.name],
               d = c.getOptions(),
@@ -4630,7 +4575,7 @@ np(b = {
                   ...t.attributes
                 },
                 location: Y.location
-              }) : void 0 !== t && void 0 !== t.sampled ? t.sampled : void 0 !== i.tracesSampleRate ? i.tracesSampleRate : 1) ? !0 === u ? o : !1 === u ? 0 : u * o : (rV && ey.warn("[Tracing] Discarding interaction span because of invalid sample rate."), !1)));
+              }) : void 0 !== t && void 0 !== t.sampled ? t.sampled : void 0 !== i.tracesSampleRate ? i.tracesSampleRate : 1) ? !0 === u ? o : !1 === u ? 0 : u * o : (rV && diagnosticsLogger.warn("[Tracing] Discarding interaction span because of invalid sample rate."), !1)));
             if (x && Math.random() < x) {
               let e,
                 t = S ? (a = [S], s = c.getDsn(), e = {
@@ -4638,7 +4583,7 @@ np(b = {
                 }, s && (e.dsn = t1(s)), ni(e, a.map(ih))) : void 0,
                 n = c && c.getTransport();
               n && t && n.send(t).then(null, e => {
-                rV && ey.error("Error while sending interaction:", e);
+                rV && diagnosticsLogger.error("Error while sending interaction:", e);
               });
               return;
             }
@@ -4766,7 +4711,7 @@ np(b = {
         f.metadata = f.name !== t.name ? {
           ...f.metadata,
           source: "custom"
-        } : f.metadata, a.name = f.name, a.context = f, !1 === f.sampled && rV && ey.log(`[Tracing] Will not send ${f.op} transaction because of beforeNavigate.`), rV && ey.log(`[Tracing] Starting ${f.op} transaction on scope`);
+        } : f.metadata, a.name = f.name, a.context = f, !1 === f.sampled && rV && diagnosticsLogger.log(`[Tracing] Will not send ${f.op} transaction because of beforeNavigate.`), rV && diagnosticsLogger.log(`[Tracing] Starting ${f.op} transaction on scope`);
         let {
             location: d
           } = Y,
@@ -4779,7 +4724,7 @@ np(b = {
           i(), function (e) {
             let t = iv();
             if (!t || !Y.performance.getEntries || !eB) return;
-            rV && ey.log("[Tracing] Adding & adjusting spans using Performance API");
+            rV && diagnosticsLogger.log("[Tracing] Adding & adjusting spans using Performance API");
             let n = im(eB),
               r = t.getEntries(),
               {
@@ -4822,10 +4767,10 @@ np(b = {
                     });
                     let i = rJ(),
                       o = t.startTime < i.firstHiddenTime;
-                    "first-paint" === t.name && o && (rV && ey.log("[Measurements] Adding FP"), ib.fp = {
+                    "first-paint" === t.name && o && (rV && diagnosticsLogger.log("[Measurements] Adding FP"), ib.fp = {
                       value: t.startTime,
                       unit: "millisecond"
-                    }), "first-contentful-paint" === t.name && o && (rV && ey.log("[Measurements] Adding FCP"), ib.fcp = {
+                    }), "first-contentful-paint" === t.name && o && (rV && diagnosticsLogger.log("[Measurements] Adding FCP"), ib.fcp = {
                       value: t.startTime,
                       unit: "millisecond"
                     });
@@ -4865,7 +4810,7 @@ np(b = {
                   responseStart: n,
                   requestStart: r
                 } = t;
-                r <= n && (rV && ey.log("[Measurements] Adding TTFB Request Time"), e["ttfb.requestTime"] = {
+                r <= n && (rV && diagnosticsLogger.log("[Measurements] Adding TTFB Request Time"), e["ttfb.requestTime"] = {
                   value: n - r,
                   unit: "millisecond"
                 });
@@ -4874,7 +4819,7 @@ np(b = {
                 let t = ib[e].value,
                   r = Math.abs((n + im(t) - o) * 1e3),
                   i = r - t;
-                rV && ey.log(`[Measurements] Normalized ${e} from ${t} to ${r} (${i})`), ib[e].value = r;
+                rV && diagnosticsLogger.log(`[Measurements] Normalized ${e} from ${t} to ${r} (${i})`), ib[e].value = r;
               });
               let t = ib["mark.fid"];
               t && ib.fid && (ig(e, {
@@ -4887,7 +4832,7 @@ np(b = {
                 var t, n;
                 let r;
                 t = ib[e].value, n = ib[e].unit, (r = rI()) && r.setMeasurement(e, t, n);
-              }), a = e, p && (rV && ey.log("[Measurements] Adding LCP Data"), p.element && a.setTag("lcp.element", ed(p.element)), p.id && a.setTag("lcp.id", p.id), p.url && a.setTag("lcp.url", p.url.trim().slice(0, 200)), a.setTag("lcp.size", p.size)), g && g.sources && (rV && ey.log("[Measurements] Adding CLS Data"), g.sources.forEach((e, t) => a.setTag(`cls.source.${t + 1}`, ed(e.node))));
+              }), a = e, p && (rV && diagnosticsLogger.log("[Measurements] Adding LCP Data"), p.element && a.setTag("lcp.element", ed(p.element)), p.id && a.setTag("lcp.id", p.id), p.url && a.setTag("lcp.url", p.url.trim().slice(0, 200)), a.setTag("lcp.size", p.size)), g && g.sources && (rV && diagnosticsLogger.log("[Measurements] Adding CLS Data"), g.sources.forEach((e, t) => a.setTag(`cls.source.${t + 1}`, ed(e.node))));
             }
             p = void 0, g = void 0, ib = {};
           }(e);
@@ -4913,15 +4858,15 @@ np(b = {
             } = r,
             _ = p && p.tracePropagationTargets,
             E = _ || r.tracePropagationTargets;
-          rV && n && _ && ey.warn("[Tracing] The `tracePropagationTargets` option was set in the BrowserTracing integration and top level `Sentry.init`. The top level `Sentry.init` value is being used.");
+          rV && n && _ && diagnosticsLogger.warn("[Tracing] The `tracePropagationTargets` option was set in the BrowserTracing integration and top level `Sentry.init`. The top level `Sentry.init` value is being used.");
           let S = Y.location && Y.location.href;
           e.on && (e.on("startNavigationSpan", e => {
-            h && (rV && ey.log(`[Tracing] Finishing current transaction with op: ${e9(h).op}`), h.end()), h = s({
+            h && (rV && diagnosticsLogger.log(`[Tracing] Finishing current transaction with op: ${e9(h).op}`), h.end()), h = s({
               op: "navigation",
               ...e
             });
           }), e.on("startPageLoadSpan", e => {
-            h && (rV && ey.log(`[Tracing] Finishing current transaction with op: ${e9(h).op}`), h.end()), h = s({
+            h && (rV && diagnosticsLogger.log(`[Tracing] Finishing current transaction with op: ${e9(h).op}`), h.end()), h = s({
               op: "pageload",
               ...e
             });
@@ -4965,9 +4910,9 @@ np(b = {
                   op: n,
                   status: r
                 } = e9(e);
-              rV && ey.log(`[Tracing] Transaction: ${t} -> since tab moved to the background, op: ${n}`), r || e.setStatus(t), e.setTag("visibilitychange", "document.hidden"), e.end();
+              rV && diagnosticsLogger.log(`[Tracing] Transaction: ${t} -> since tab moved to the background, op: ${n}`), r || e.setStatus(t), e.setTag("visibilitychange", "document.hidden"), e.end();
             }
-          }) : rV && ey.warn("[Tracing] Could not set up background tab detection due to lack of global document")), w.enableInteractions && (t = r, i = a, f = () => {
+          }) : rV && diagnosticsLogger.warn("[Tracing] Could not set up background tab detection due to lack of global document")), w.enableInteractions && (t = r, i = a, f = () => {
             var e;
             let n,
               r,
@@ -4980,11 +4925,11 @@ np(b = {
               l = "ui.action.click",
               f = rI();
             if (f && f.op && ["navigation", "pageload"].includes(f.op)) {
-              rV && ey.warn(`[Tracing] Did not create ${l} transaction because a pageload or navigation transaction is in progress.`);
+              rV && diagnosticsLogger.warn(`[Tracing] Did not create ${l} transaction because a pageload or navigation transaction is in progress.`);
               return;
             }
             if (c && (c.setFinishReason("interactionInterrupted"), c.end(), c = void 0), !i.name) {
-              rV && ey.warn(`[Tracing] Did not create ${l} transaction because _latestRouteName is missing.`);
+              rV && diagnosticsLogger.warn(`[Tracing] Did not create ${l} transaction because _latestRouteName is missing.`);
               return;
             }
             let {
@@ -5009,7 +4954,7 @@ np(b = {
           })), r.enableInp && (u = o, l = a, it("event", d = ({
             entries: e
           }) => {
-            let t = tA(),
+            let t = getClient(),
               n = void 0 !== t && void 0 !== t.getIntegrationByName ? t.getIntegrationByName("Replay") : void 0,
               r = void 0 !== n ? n.getReplayId() : void 0,
               i = rI(),
@@ -5079,7 +5024,7 @@ np(b = {
                   return;
                 }
                 let a = tj(),
-                  s = tA(),
+                  s = getClient(),
                   {
                     method: u,
                     url: l
@@ -5188,7 +5133,7 @@ np(b = {
                     op: "http.client"
                   }) : void 0;
                 f && (i.__sentry_xhr_span_id__ = f.spanContext().spanId, r[i.__sentry_xhr_span_id__] = f);
-                let d = tA();
+                let d = getClient();
                 if (i.setRequestHeader && n(o.url) && d) {
                   let {
                       traceId: e,
@@ -5259,11 +5204,11 @@ np(b = {
     }(e),
     transport: e.transport || (t4() ? rg : rm)
   };
-  !0 === a.debug && (eU ? ey.enable() : ev(() => {
+  !0 === a.debug && (eU ? diagnosticsLogger.enable() : ev(() => {
     console.warn("[Sentry] Cannot initialize SDK with `debug` option using a non-debug bundle.");
   })), tj().update(a.initialScope), n = i = new nx(a), (o = td().getStackTop()).client = n, o.scope.setClient(n), (r = i).init ? r.init() : r.setupIntegrations && r.setupIntegrations(), e.autoSessionTracking && function () {
     if (void 0 === Y.document) {
-      ng && ey.warn("Session tracking in non-browser environment with @sentry/browser is not supported.");
+      ng && diagnosticsLogger.warn("Session tracking in non-browser environment with @sentry/browser is not supported.");
       return;
     }
     tC({
@@ -5277,4 +5222,6 @@ np(b = {
       }), tM());
     });
   }();
-}(b), s(9528);
+}(b), loadModule(9528);
+
+export { captureException, diagnosticsLogger, getClient, isErrorLike, showReportDialog, withScope };

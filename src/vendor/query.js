@@ -1,12 +1,19 @@
-function l1() {}
+import { loadModule } from "./runtime";
+import React from "react";
+import { useQueryClient } from "./query-context";
+
+// 原版查询观察者、重试、缓存与通知调度。
+let E, S, x, O, P, k, A;
+let isServer = "u" < typeof window || "Deno" in window;
+function noop() {}
 function l2(e) {
   return "number" == typeof e && e >= 0 && e !== 1 / 0;
 }
-function l5(e, t) {
+function timeUntilStale(e, t) {
   return Math.max(e + (t || 0) - Date.now(), 0);
 }
-function l3(e, t, n) {
-  return co(e) ? "function" == typeof t ? {
+function parseQueryOptions(e, t, n) {
+  return isQueryKey(e) ? "function" == typeof t ? {
     ...n,
     queryKey: e,
     queryFn: t
@@ -15,13 +22,13 @@ function l3(e, t, n) {
     queryKey: e
   } : e;
 }
-function l4(e, t, n) {
-  return co(e) ? [{
+function parseFilterArgs(e, t, n) {
+  return isQueryKey(e) ? [{
     ...t,
     queryKey: e
   }, n] : [e || {}, t];
 }
-function l6(e, t) {
+function matchQuery(e, t) {
   let {
     type: n = "all",
     exact: exact,
@@ -30,11 +37,11 @@ function l6(e, t) {
     queryKey: queryKey,
     stale: stale
   } = e;
-  if (co(queryKey)) if (exact) {
-    if (t.queryHash !== l9(queryKey, t.options)) return !1;
+  if (isQueryKey(queryKey)) if (exact) {
+    if (t.queryHash !== hashQueryKey(queryKey, t.options)) return !1;
   } else {
     var u;
-    if (u = t.queryKey, !ce(u, queryKey)) return !1;
+    if (u = t.queryKey, !deepEqual(u, queryKey)) return !1;
   }
   if ("all" !== n) {
     let e = t.isActive();
@@ -42,32 +49,32 @@ function l6(e, t) {
   }
   return ("boolean" != typeof stale || t.isStale() === stale) && (void 0 === fetchStatus || fetchStatus === t.state.fetchStatus) && (!predicate || !!predicate(t));
 }
-function l8(e, t) {
+function matchMutation(e, t) {
   let {
     exact: exact,
     fetching: fetching,
     predicate: predicate,
     mutationKey: mutationKey
   } = e;
-  if (co(mutationKey)) {
+  if (isQueryKey(mutationKey)) {
     if (!t.options.mutationKey) return !1;
     if (exact) {
-      if (l7(t.options.mutationKey) !== l7(mutationKey)) return !1;
+      if (stableHash(t.options.mutationKey) !== stableHash(mutationKey)) return !1;
     } else {
       var a;
-      if (a = t.options.mutationKey, !ce(a, mutationKey)) return !1;
+      if (a = t.options.mutationKey, !deepEqual(a, mutationKey)) return !1;
     }
   }
   return ("boolean" != typeof fetching || "loading" === t.state.status === fetching) && (!predicate || !!predicate(t));
 }
-function l9(e, t) {
-  return ((null == t ? void 0 : t.queryKeyHashFn) || l7)(e);
+function hashQueryKey(e, t) {
+  return ((null == t ? void 0 : t.queryKeyHashFn) || stableHash)(e);
 }
-function l7(e) {
+function stableHash(e) {
   return JSON.stringify(e, (e, t) => cr(t) ? Object.keys(t).sort().reduce((e, n) => (e[n] = t[n], e), {}) : t);
 }
-function ce(e, t) {
-  return e === t || typeof e == typeof t && !!e && !!t && "object" == typeof e && "object" == typeof t && !Object.keys(t).some(n => !ce(e[n], t[n]));
+function deepEqual(e, t) {
+  return e === t || typeof e == typeof t && !!e && !!t && "object" == typeof e && "object" == typeof t && !Object.keys(t).some(n => !deepEqual(e[n], t[n]));
 }
 function ct(e, t) {
   if (e && !t || t && !e) return !1;
@@ -87,7 +94,7 @@ function cr(e) {
 function ci(e) {
   return "[object Object]" === Object.prototype.toString.call(e);
 }
-function co(e) {
+function isQueryKey(e) {
   return Array.isArray(e);
 }
 function ca(e) {
@@ -98,7 +105,7 @@ function ca(e) {
 function cs(e) {
   ca(0).then(e);
 }
-function cu(e, t, n) {
+function replaceData(e, t, n) {
   return null != n.isDataEqual && n.isDataEqual(e, t) ? e : "function" == typeof n.structuralSharing ? n.structuralSharing(e, t) : !1 !== n.structuralSharing ? function e(t, n, r = 0) {
     if (t === n) return t;
     if (r > 500) return n;
@@ -118,7 +125,7 @@ function cu(e, t, n) {
     return n;
   }(e, t) : t;
 }
-let cl = (E = [], S = 0, x = e => {
+let notifyManager = (E = [], S = 0, x = e => {
   e();
 }, O = e => {
   e();
@@ -159,7 +166,7 @@ let cl = (E = [], S = 0, x = e => {
     O = e;
   }
 });
-class cc {
+class Subscribable {
   constructor() {
     this.listeners = new Set(), this.subscribe = this.subscribe.bind(this);
   }
@@ -177,10 +184,10 @@ class cc {
   onSubscribe() {}
   onUnsubscribe() {}
 }
-let cf = new class extends cc {
+let focusManager = new class extends Subscribable {
     constructor() {
       super(), this.setup = e => {
-        if (!l0 && window.addEventListener) {
+        if (!isServer && window.addEventListener) {
           let t = () => e();
           return window.addEventListener("visibilitychange", t, !1), window.addEventListener("focus", t, !1), () => {
             window.removeEventListener("visibilitychange", t), window.removeEventListener("focus", t);
@@ -218,10 +225,10 @@ let cf = new class extends cc {
     }
   }(),
   cd = ["online", "offline"],
-  ch = new class extends cc {
+  onlineManager = new class extends Subscribable {
     constructor() {
       super(), this.setup = e => {
-        if (!l0 && window.addEventListener) {
+        if (!isServer && window.addEventListener) {
           let t = () => e();
           return cd.forEach(e => {
             window.addEventListener(e, t, !1);
@@ -265,18 +272,18 @@ let cf = new class extends cc {
 function cp(e) {
   return Math.min(1e3 * 2 ** e, 3e4);
 }
-function cg(e) {
-  return (null != e ? e : "online") !== "online" || ch.isOnline();
+function canFetch(e) {
+  return (null != e ? e : "online") !== "online" || onlineManager.isOnline();
 }
 class cm {
   constructor(e) {
     this.revert = null == e ? void 0 : e.revert, this.silent = null == e ? void 0 : e.silent;
   }
 }
-function cv(e) {
+function isCancelled(e) {
   return e instanceof cm;
 }
-function cy(e) {
+function createRetryer(e) {
   let t,
     n,
     r,
@@ -286,7 +293,7 @@ function cy(e) {
     s = new Promise((e, t) => {
       n = e, r = t;
     }),
-    u = () => !cf.isFocused() || "always" !== e.networkMode && !ch.isOnline(),
+    u = () => !focusManager.isFocused() || "always" !== e.networkMode && !onlineManager.isOnline(),
     l = r => {
       a || (a = !0, null == e.onSuccess || e.onSuccess(r), null == t || t(), n(r));
     },
@@ -324,7 +331,7 @@ function cy(e) {
         });
       }
     };
-  return cg(e.networkMode) ? d() : f().then(d), {
+  return canFetch(e.networkMode) ? d() : f().then(d), {
     promise: s,
     cancel: t => {
       a || (c(new cm(t)), null == e.abort || e.abort());
@@ -338,7 +345,7 @@ function cy(e) {
     }
   };
 }
-class cb extends cc {
+class cb extends Subscribable {
   constructor(e, t) {
     super(), this.client = e, this.options = t, this.trackedProps = new Set(), this.selectError = null, this.bindMethods(), this.setOptions(t);
   }
@@ -425,11 +432,11 @@ class cb extends cc {
   executeFetch(e) {
     this.updateQuery();
     let t = this.currentQuery.fetch(this.options, e);
-    return null != e && e.throwOnError || (t = t.catch(l1)), t;
+    return null != e && e.throwOnError || (t = t.catch(noop)), t;
   }
   updateStaleTimeout() {
-    if (this.clearStaleTimeout(), l0 || this.currentResult.isStale || !l2(this.options.staleTime)) return;
-    let e = l5(this.currentResult.dataUpdatedAt, this.options.staleTime);
+    if (this.clearStaleTimeout(), isServer || this.currentResult.isStale || !l2(this.options.staleTime)) return;
+    let e = timeUntilStale(this.currentResult.dataUpdatedAt, this.options.staleTime);
     this.staleTimeoutId = setTimeout(() => {
       this.currentResult.isStale || this.updateResult();
     }, e + 1);
@@ -439,8 +446,8 @@ class cb extends cc {
     return "function" == typeof this.options.refetchInterval ? this.options.refetchInterval(this.currentResult.data, this.currentQuery) : null != (e = this.options.refetchInterval) && e;
   }
   updateRefetchInterval(e) {
-    this.clearRefetchInterval(), this.currentRefetchInterval = e, !l0 && !1 !== this.options.enabled && l2(this.currentRefetchInterval) && 0 !== this.currentRefetchInterval && (this.refetchIntervalId = setInterval(() => {
-      (this.options.refetchIntervalInBackground || cf.isFocused()) && this.executeFetch();
+    this.clearRefetchInterval(), this.currentRefetchInterval = e, !isServer && !1 !== this.options.enabled && l2(this.currentRefetchInterval) && 0 !== this.currentRefetchInterval && (this.refetchIntervalId = setInterval(() => {
+      (this.options.refetchIntervalInBackground || focusManager.isFocused()) && this.executeFetch();
     }, this.currentRefetchInterval));
   }
   updateTimers() {
@@ -478,11 +485,11 @@ class cb extends cc {
       let n = this.hasListeners(),
         o = !n && cw(e, t),
         a = n && cE(e, r, t, i);
-      (o || a) && (fetchStatus = cg(e.options.networkMode) ? "fetching" : "paused", dataUpdatedAt || (status = "loading")), "isRestoring" === t._optimisticResults && (fetchStatus = "idle");
+      (o || a) && (fetchStatus = canFetch(e.options.networkMode) ? "fetching" : "paused", dataUpdatedAt || (status = "loading")), "isRestoring" === t._optimisticResults && (fetchStatus = "idle");
     }
     if (t.keepPreviousData && !state.dataUpdatedAt && null != c && c.isSuccess && "error" !== status) n = c.data, dataUpdatedAt = c.dataUpdatedAt, status = c.status, v = !0;else if (t.select && void 0 !== state.data) {
       if (o && state.data === (null == a ? void 0 : a.data) && t.select === this.selectFn) n = this.selectResult;else try {
-        this.selectFn = t.select, n = t.select(state.data), n = cu(null == o ? void 0 : o.data, n, t), this.selectResult = n, this.selectError = null;
+        this.selectFn = t.select, n = t.select(state.data), n = replaceData(null == o ? void 0 : o.data, n, t), this.selectResult = n, this.selectError = null;
       } catch (e) {
         this.selectError = e;
       }
@@ -494,7 +501,7 @@ class cb extends cc {
       } catch (e) {
         this.selectError = e;
       }
-      void 0 !== e && (status = "success", n = cu(null == o ? void 0 : o.data, e, t), y = !0);
+      void 0 !== e && (status = "success", n = replaceData(null == o ? void 0 : o.data, e, t), y = !0);
     }
     this.selectError && (error = this.selectError, n = this.selectResult, errorUpdatedAt = Date.now(), status = "error");
     let b = "fetching" === fetchStatus,
@@ -559,10 +566,10 @@ class cb extends cc {
   }
   onQueryUpdate(e) {
     let t = {};
-    "success" === e.type ? t.onSuccess = !e.manual : "error" !== e.type || cv(e.error) || (t.onError = !0), this.updateResult(t), this.hasListeners() && this.updateTimers();
+    "success" === e.type ? t.onSuccess = !e.manual : "error" !== e.type || isCancelled(e.error) || (t.onError = !0), this.updateResult(t), this.hasListeners() && this.updateTimers();
   }
   notify(e) {
-    cl.batch(() => {
+    notifyManager.batch(() => {
       var t, n, r, i, o, a, s, u;
       e.onSuccess ? (null == (t = (n = this.options).onSuccess) || t.call(n, this.currentResult.data), null == (r = (i = this.options).onSettled) || r.call(i, this.currentResult.data, null)) : e.onError && (null == (o = (a = this.options).onError) || o.call(a, this.currentResult.error), null == (s = (u = this.options).onSettled) || s.call(u, void 0, this.currentResult.error)), e.listeners && this.listeners.forEach(({
         listener: e
@@ -591,7 +598,7 @@ function cE(e, t, n, r) {
 function cS(e, t) {
   return e.isStaleByTime(t.staleTime);
 }
-function cx() {
+function infiniteBehavior() {
   return {
     onFetch: e => {
       e.fetchFn = () => {
@@ -662,7 +669,7 @@ function cO(e, t) {
 function cP(e, t) {
   return null == e.getPreviousPageParam ? void 0 : e.getPreviousPageParam(t[0], t);
 }
-class ck extends cb {
+class InfiniteObserver extends cb {
   constructor(e, t) {
     super(e, t);
   }
@@ -672,11 +679,11 @@ class ck extends cb {
   setOptions(e, t) {
     super.setOptions({
       ...e,
-      behavior: cx()
+      behavior: infiniteBehavior()
     }, t);
   }
   getOptimisticResult(e) {
-    return e.behavior = cx(), super.getOptimisticResult(e);
+    return e.behavior = infiniteBehavior(), super.getOptimisticResult(e);
   }
   fetchNextPage({
     pageParam: e,
@@ -740,7 +747,7 @@ class ck extends cb {
     };
   }
 }
-let cA = s(3098).useSyncExternalStore,
+let useSyncStore = loadModule(3098).useSyncExternalStore,
   cj = React.createContext((A = !1, {
     clearReset: () => {
       A = !1;
@@ -751,23 +758,23 @@ let cA = s(3098).useSyncExternalStore,
     isReset: () => A
   })),
   cC = React.createContext(!1);
-function cT(e, t) {
+function resolveOption(e, t) {
   return "function" == typeof e ? e(...t) : !!e;
 }
-function cR(e, t) {
-  let n = tU({
+function useBaseQuery(e, t) {
+  let n = useQueryClient({
       context: e.context
     }),
     r = React.useContext(cC),
     i = React.useContext(cj),
     o = n.defaultQueryOptions(e);
-  o._optimisticResults = r ? "isRestoring" : "optimistic", o.onError && (o.onError = cl.batchCalls(o.onError)), o.onSuccess && (o.onSuccess = cl.batchCalls(o.onSuccess)), o.onSettled && (o.onSettled = cl.batchCalls(o.onSettled)), o.suspense && ("number" != typeof o.staleTime && (o.staleTime = 1e3), "number" == typeof o.cacheTime && (o.cacheTime = Math.max(o.cacheTime, 1e3))), (o.suspense || o.useErrorBoundary) && !i.isReset() && (o.retryOnMount = !1), React.useEffect(() => {
+  o._optimisticResults = r ? "isRestoring" : "optimistic", o.onError && (o.onError = notifyManager.batchCalls(o.onError)), o.onSuccess && (o.onSuccess = notifyManager.batchCalls(o.onSuccess)), o.onSettled && (o.onSettled = notifyManager.batchCalls(o.onSettled)), o.suspense && ("number" != typeof o.staleTime && (o.staleTime = 1e3), "number" == typeof o.cacheTime && (o.cacheTime = Math.max(o.cacheTime, 1e3))), (o.suspense || o.useErrorBoundary) && !i.isReset() && (o.retryOnMount = !1), React.useEffect(() => {
     i.clearReset();
   }, [i]);
   let [a] = React.useState(() => new t(n, o)),
     s = a.getOptimisticResult(o);
-  if (cA(React.useCallback(e => {
-    let t = r ? () => void 0 : a.subscribe(cl.batchCalls(e));
+  if (useSyncStore(React.useCallback(e => {
+    let t = r ? () => void 0 : a.subscribe(notifyManager.batchCalls(e));
     return a.updateResult(), t;
   }, [a, r]), () => a.getCurrentResult(), () => a.getCurrentResult()), React.useEffect(() => {
     a.setOptions(o, {
@@ -785,7 +792,7 @@ function cR(e, t) {
     errorResetBoundary: t,
     useErrorBoundary: n,
     query: r
-  }) => e.isError && !t.isReset() && !e.isFetching && cT(n, [e.error, r]))({
+  }) => e.isError && !t.isReset() && !e.isFetching && resolveOption(n, [e.error, r]))({
     result: s,
     errorResetBoundary: i,
     useErrorBoundary: o.useErrorBoundary,
@@ -793,12 +800,12 @@ function cR(e, t) {
   })) throw s.error;
   return o.notifyOnChangeProps ? s : a.trackResult(s);
 }
-function cM(e, t, n) {
-  return cR(l3(e, t, n), cb);
+function useQuery(e, t, n) {
+  return useBaseQuery(parseQueryOptions(e, t, n), cb);
 }
 cC.Provider;
-let cD = console;
-class cN {
+let defaultLogger = console;
+class Removable {
   destroy() {
     this.clearGcTimeout();
   }
@@ -808,15 +815,15 @@ class cN {
     }, this.cacheTime));
   }
   updateCacheTime(e) {
-    this.cacheTime = Math.max(this.cacheTime || 0, null != e ? e : l0 ? 1 / 0 : 3e5);
+    this.cacheTime = Math.max(this.cacheTime || 0, null != e ? e : isServer ? 1 / 0 : 3e5);
   }
   clearGcTimeout() {
     this.gcTimeout && (clearTimeout(this.gcTimeout), this.gcTimeout = void 0);
   }
 }
-class cI extends cN {
+class Mutation extends Removable {
   constructor(e) {
-    super(), this.defaultOptions = e.defaultOptions, this.mutationId = e.mutationId, this.mutationCache = e.mutationCache, this.logger = e.logger || cD, this.observers = [], this.state = e.state || cF(), this.setOptions(e.options), this.scheduleGc();
+    super(), this.defaultOptions = e.defaultOptions, this.mutationId = e.mutationId, this.mutationCache = e.mutationCache, this.logger = e.logger || defaultLogger, this.observers = [], this.state = e.state || cF(), this.setOptions(e.options), this.scheduleGc();
   }
   setOptions(e) {
     this.options = {
@@ -858,7 +865,7 @@ class cI extends cN {
     var e, t, n, r, i, o, a, s, u, l, c, f, d, h, p, g, m, v, y, b;
     let w = () => {
         var e;
-        return this.retryer = cy({
+        return this.retryer = createRetryer({
           fn: () => this.options.mutationFn ? this.options.mutationFn(this.state.variables) : Promise.reject("No mutationFn found"),
           onFail: (e, t) => {
             this.dispatch({
@@ -939,7 +946,7 @@ class cI extends cN {
             failureCount: 0,
             failureReason: null,
             error: null,
-            isPaused: !cg(this.options.networkMode),
+            isPaused: !canFetch(this.options.networkMode),
             status: "loading",
             variables: e.variables
           };
@@ -970,7 +977,7 @@ class cI extends cN {
           };
       }
     };
-    this.state = t(this.state), cl.batch(() => {
+    this.state = t(this.state), notifyManager.batch(() => {
       this.observers.forEach(t => {
         t.onMutationUpdate(e);
       }), this.mutationCache.notify({
@@ -993,7 +1000,7 @@ function cF() {
     variables: void 0
   };
 }
-class cL extends cc {
+class MutationObserverClient extends Subscribable {
   constructor(e, t) {
     super(), this.client = e, this.setOptions(t), this.bindMethods(), this.updateResult();
   }
@@ -1052,7 +1059,7 @@ class cL extends cc {
     this.currentResult = n;
   }
   notify(e) {
-    cl.batch(() => {
+    notifyManager.batch(() => {
       if (this.mutateOptions && this.hasListeners()) {
         var t, n, r, i, o, a, s, u;
         e.onSuccess ? (null == (t = (n = this.mutateOptions).onSuccess) || t.call(n, this.currentResult.data, this.currentResult.variables, this.currentResult.context), null == (r = (i = this.mutateOptions).onSettled) || r.call(i, this.currentResult.data, null, this.currentResult.variables, this.currentResult.context)) : e.onError && (null == (o = (a = this.mutateOptions).onError) || o.call(a, this.currentResult.error, this.currentResult.variables, this.currentResult.context), null == (s = (u = this.mutateOptions).onSettled) || s.call(u, void 0, this.currentResult.error, this.currentResult.variables, this.currentResult.context));
@@ -1065,3 +1072,5 @@ class cL extends cc {
     });
   }
 }
+
+export { InfiniteObserver, Mutation, MutationObserverClient, Removable, Subscribable, canFetch, createRetryer, deepEqual, defaultLogger, focusManager, hashQueryKey, infiniteBehavior, isCancelled, isQueryKey, matchMutation, matchQuery, noop, notifyManager, onlineManager, parseFilterArgs, parseQueryOptions, replaceData, resolveOption, stableHash, timeUntilStale, useBaseQuery, useQuery, useSyncStore };

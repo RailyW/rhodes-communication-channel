@@ -1,3 +1,8 @@
 src/**/*.js text eol=lf
 worker/**/*.html text eol=lf
 worker/**/*.ts text eol=lf
+src/**/*.jsx text eol=lf
+src/**/*.ts text eol=lf
+src/**/*.tsx text eol=lf
+src/**/*.css text eol=lf
+tools/*.mjs text eol=lf

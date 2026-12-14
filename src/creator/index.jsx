@@ -1,7 +1,13 @@
+import { editRequest } from "./EditButton";
+import { channel } from "../channel";
+import React from "react";
+import { ChannelContext } from "../ChannelContext";
+import { portalApi } from "../bridge/runtime";
+
+// 管理本地创作、预设与发布，不上传用户素材。
 import { Preview, Segments, DownloadButton } from "./preview.jsx";
 import { downloadCard } from "./export.js";
 
-// 由构建入口放入频道闭包，React、PostCard、hR 与列表页共用，无需第二个 React 根节点。
 const placeholder = "./assets/imgs/avatar_default.77c92a.png";
 
 // 重新编码本地位图，保留透明通道，去掉拍摄信息。外部 SVG、链接和文件名均不进入动态。
@@ -73,18 +79,9 @@ function Tags({ draft, patch }) {
   </div>;
 }
 
-// 仅为本机作品挂载悬停编辑入口，排序时间不参与卡片渲染。
-const editRequest = new EventTarget();
-export function EditButton({ item }) {
-  if (!window.channel.work(item.id)) return null;
-  return <button className="rc-edit" onClick={() => editRequest.dispatchEvent(
-    new CustomEvent("edit", { detail: item })
-  )}>编辑 / 下载</button>;
-}
-
 // 固定在频道的右下角，跟随原版视口旋转。图标与无障碍名称都指向下一次操作。
 function OrientationButton({ disabled }) {
-  const { landscape, toggleOrientation } = React.useContext(gH);
+  const { landscape, toggleOrientation } = React.useContext(ChannelContext);
   const label = landscape ? "切换竖屏" : "切换横屏";
   return <button className="rc-orientation" disabled={disabled} onClick={toggleOrientation}
     aria-label={label} title={label} data-landscape={landscape}>
@@ -114,7 +111,7 @@ export function Editor({ disabled, emojis, username, onCreated }) {
   const [full, setFull] = React.useState(false);
   const [open, setOpen] = React.useState(false);
   const patch = values => setDraft(prev => ({ ...prev, ...values }));
-  const post = draft && window.channel.composeLocal(draft);
+  const post = draft && channel.composeLocal(draft);
 
   function reset(data) {
     setDraft({ name: data.authors[0]?.name || "博士", avatar: data.authors[0]?.avatar || placeholder,
@@ -131,7 +128,7 @@ export function Editor({ disabled, emojis, username, onCreated }) {
       if (disabled || open) return;
       newDraft.current = draft;
       setEditing(item.id);
-      setDraft({ ...window.channel.work(item.id).draft, liked: item.isLiked });
+      setDraft({ ...channel.work(item.id).draft, liked: item.isLiked });
       setShowEmoji(false);
       setFull(false);
       start(true);
@@ -223,7 +220,7 @@ export function Editor({ disabled, emojis, username, onCreated }) {
         await downloadCard(node, post.author.name, format);
       } else {
         const id = editing || "local-" + crypto.randomUUID();
-        await window.channel.saveLocal(id, draft);
+        await channel.saveLocal(id, draft);
         await onCreated(Boolean(editing));
         await dismiss();
         if (!editing) reset(library);
@@ -247,7 +244,7 @@ export function Editor({ disabled, emojis, username, onCreated }) {
     <button className="rc-launch" disabled={disabled} onClick={() => start()}>
       <span aria-hidden="true">＋</span>创建动态
     </button>
-    {a3.createPortal(
+    {portalApi.createPortal(
       <dialog className="rc-dialog" ref={modal} aria-labelledby="rc-title"
         onClose={close} onCancel={e => { e.preventDefault(); if (!busy) dismiss(); }}>
         <header>

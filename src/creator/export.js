@@ -18,7 +18,7 @@ async function embed(src) {
 // 只内嵌卡片使用的字库和渐变，不引入页面背景、脚本或其他用户的卡片。
 async function exportStyle() {
   const sheets = Array.from(document.styleSheets)
-    .filter(sheet => sheet.href && /\/(creator|style)\.css$/.test(sheet.href));
+    .filter(sheet => sheet.href && /\/(?:style|creator|index-[\w-]+)\.css$/.test(new URL(sheet.href).pathname));
   const rules = sheets.flatMap(sheet => Array.from(sheet.cssRules))
     .filter(rule => rule.type !== CSSRule.FONT_FACE_RULE);
   const gradient = await embed("./assets/imgs/cover-gradient.b279aa.png");

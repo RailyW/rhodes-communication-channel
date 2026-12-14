@@ -1,10 +1,36 @@
-function cB() {}
+import { loadModule } from "./runtime";
+
+// 原版请求适配和错误类型，保留超时及错误展示语义。
+let j, C, T, R;
+var I,
+  F,
+  L,
+  B,
+  $ = {};
+loadModule.r($), loadModule.d($, {
+  hasBrowserEnv: function () {
+    return fG;
+  },
+  hasStandardBrowserEnv: function () {
+    return fY;
+  },
+  hasStandardBrowserWebWorkerEnv: function () {
+    return fQ;
+  },
+  navigator: function () {
+    return fK;
+  },
+  origin: function () {
+    return fX;
+  }
+});
+function emptyCallback() {}
 function cU(e, t) {
   return function () {
     return e.apply(t, arguments);
   };
 }
-s(6721), s(8631), s(1879), s(1137), s(7041), s(8036), s(3133), s(341), s(5160), s(9530);
+loadModule(6721), loadModule(8631), loadModule(1879), loadModule(1137), loadModule(7041), loadModule(8036), loadModule(3133), loadModule(341), loadModule(5160), loadModule(9530);
 let {
     toString: toString
   } = Object.prototype,
@@ -57,7 +83,7 @@ let cZ = cK("ArrayBuffer"),
   c6 = cK("File"),
   c8 = cK("Blob"),
   c9 = cK("FileList"),
-  c7 = "u" > typeof globalThis ? globalThis : "u" > typeof self ? self : "u" > typeof window ? window : void 0 !== s.g ? s.g : {},
+  c7 = "u" > typeof globalThis ? globalThis : "u" > typeof self ? self : "u" > typeof window ? window : void 0 !== loadModule.g ? loadModule.g : {},
   fe = void 0 !== c7.FormData ? c7.FormData : void 0,
   ft = cK("URLSearchParams"),
   [fn, fr, fi, fo] = ["ReadableStream", "Request", "Response", "Headers"].map(cK);
@@ -84,7 +110,7 @@ function fs(e, t) {
   for (; i-- > 0;) if (t === (n = r[i]).toLowerCase()) return n;
   return null;
 }
-let fu = "u" > typeof globalThis ? globalThis : "u" > typeof self ? self : "u" > typeof window ? window : s.g,
+let fu = "u" > typeof globalThis ? globalThis : "u" > typeof self ? self : "u" > typeof window ? window : loadModule.g,
   fl = e => !cX(e) && e !== fu,
   fc = (C = "u" > typeof Uint8Array && getPrototypeOf(Uint8Array), e => C && e instanceof C),
   ff = cK("HTMLFormElement"),
@@ -997,7 +1023,7 @@ let f7 = function (e, t) {
     for (var t = arguments.length, n = Array(t), r = 0; r < t; r++) n[r] = arguments[r];
     return fb.asap(() => e(...n));
   };
-s(8528), s(8200);
+loadModule(8528), loadModule(8200);
 var dn = fJ.hasStandardBrowserEnv ? (T = new URL(fJ.origin), R = fJ.navigator && /(msie|trident)/i.test(fJ.navigator.userAgent), e => (e = new URL(e, fJ.origin), T.protocol === e.protocol && T.host === e.host && (R || T.port === e.port))) : () => !0,
   dr = fJ.hasStandardBrowserEnv ? {
     write(e, t, n, r, i, o, a) {
@@ -1217,7 +1243,7 @@ var dh = function (e) {
       b && !fJ.protocols.includes(b) ? n(new fT("Unsupported protocol " + b + ":", fT.ERR_BAD_REQUEST, e)) : v.send(f || null);
     });
   };
-s(396);
+loadModule(396);
 let dg = function* (e, t) {
     let n,
       r = e.byteLength;
@@ -1966,7 +1992,7 @@ Object.entries(dL).forEach(e => {
   let [t, n] = e;
   dL[n] = t;
 });
-let dB = function e(t) {
+let httpClient = function e(t) {
   let n = new dI(t),
     r = cU(dI.prototype.request, n);
   return fb.extend(r, dI.prototype, n, {
@@ -1977,16 +2003,16 @@ let dB = function e(t) {
     return e(df(t, n));
   }, r;
 }(f2);
-dB.Axios = dI, dB.CanceledError = f4, dB.CancelToken = dF, dB.isCancel = f3, dB.VERSION = "1.18.0", dB.toFormData = fI, dB.AxiosError = fT, dB.Cancel = dB.CanceledError, dB.all = function (e) {
+httpClient.Axios = dI, httpClient.CanceledError = f4, httpClient.CancelToken = dF, httpClient.isCancel = f3, httpClient.VERSION = "1.18.0", httpClient.toFormData = fI, httpClient.AxiosError = fT, httpClient.Cancel = httpClient.CanceledError, httpClient.all = function (e) {
   return Promise.all(e);
-}, dB.spread = function (e) {
+}, httpClient.spread = function (e) {
   return function (t) {
     return e.apply(null, t);
   };
-}, dB.isAxiosError = function (e) {
+}, httpClient.isAxiosError = function (e) {
   return fb.isObject(e) && !0 === e.isAxiosError;
-}, dB.mergeConfig = df, dB.AxiosHeaders = fj, dB.formToJSON = e => f0(fb.isHTMLForm(e) ? new FormData(e) : e), dB.getAdapter = dC, dB.HttpStatusCode = dL, dB.default = dB, s(143);
-let dU = new class {
+}, httpClient.mergeConfig = df, httpClient.AxiosHeaders = fj, httpClient.formToJSON = e => f0(fb.isHTMLForm(e) ? new FormData(e) : e), httpClient.getAdapter = dC, httpClient.HttpStatusCode = dL, httpClient.default = httpClient, loadModule(143);
+let startupDeadline = new class {
   start() {
     let e = arguments.length > 0 && void 0 !== arguments[0] ? arguments[0] : Date.now();
     this.deadline = e + 3e4;
@@ -2022,8 +2048,10 @@ function dq(e, t, n) {
     writable: !0
   }) : e[t] = n, e;
 }
-class dW extends Error {
+class ChannelError extends Error {
   constructor(e, t) {
     super(e), dq(this, "code", void 0), dq(this, "status", void 0), dq(this, "cause", void 0), this.name = "ApiError", this.code = t.code, this.status = t.status, this.cause = t.cause;
   }
 }
+
+export { ChannelError, emptyCallback, httpClient, startupDeadline };

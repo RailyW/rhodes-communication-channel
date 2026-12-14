@@ -1,56 +1,47 @@
+import { build as buildVite } from "vite";
+import { build as bundle } from "esbuild";
+import { readdirSync, mkdirSync, copyFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { buildSync } from "esbuild";
-import { dirname, join, relative } from "node:path";
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
-// Windows 上用 cpSync 递归覆盖已有目录时，Node 22.21.1 可能直接退出。
-// 按原目录结构逐文件复制，确保重复构建和开发期间刷新都能正常执行。
-function copyPublic(pages) {
-  const entries = readdirSync("public", { recursive: true, withFileTypes: true });
-  for (const entry of entries) {
-    if (!entry.isFile()) continue;
-    // 只保留 public 下的相对路径，避免输出目录多出一层 public。
-    const source = join(entry.parentPath, entry.name);
-    const target = join(pages, relative("public", source));
-    mkdirSync(dirname(target), { recursive: true });
-    copyFileSync(source, target);
-  }
-}
-
-// 每次启动和源码变更时都生成静态页面与 Worker 包。
-// 开发服务使用独立目录，避免文件监听重新构建时覆盖 Wrangler 正在上传的资源。
-export function build(output = "dist") {
-  const pages = join(output, "pages");
-  mkdirSync(pages, { recursive: true });
-  copyPublic(pages);
-  copyFileSync("index.html", join(pages, "index.html"));
-  for (const file of ["style.css", "channel.js"])
-    copyFileSync("src/" + file, join(pages, file));
-  // 保留原包闭包及初始化顺序，不再压缩、摇树或改写 JSX 调用。
-  const read = (file) => readFileSync("src/" + file, "utf8");
-  // 将创作面板编译到原有闭包中，直接使用同一份 React、卡片组件和数据模型。
-  const creator = buildSync({
-    entryPoints: ["src/creator/index.jsx"],
-    bundle: true,
-    format: "iife",
-    globalName: "ChannelCreator",
-    write: false,
-  }).outputFiles[0].text;
-  copyFileSync("src/creator/style.css", join(pages, "creator.css"));
-  const source = creator + "\n" + JSON.parse(read("order.json"))
-    .map((name) => read(name + ".js"))
-    .join("\n");
-  const script = read("vendor/runtime.js").replace(
-    "/* CHANNEL_SOURCE */",
-    () => source,
-  );
-  writeFileSync(join(pages, "app.js"), script);
-  buildSync({
+// 本地调试和默认构建复用同一 Worker 打包配置，无需部署云端服务。
+export async function buildWorker() {
+  await bundle({
     entryPoints: ["worker/index.ts"],
     bundle: true,
     loader: { ".html": "text" },
     format: "esm",
-    outfile: join(output, "worker.js"),
+    outfile: "dist/worker.js",
   });
 }
-if (import.meta.url === pathToFileURL(process.argv[1]).href) build();
+
+// 预览只读仓库快照。输出目录与生产包隔离，不携带管理入口或服务绑定。
+async function buildPreview() {
+  await buildVite({ build: { outDir: "dist/preview" } });
+  for (const file of ["_worker.js", "_routes.json"]) rmSync("dist/preview/" + file);
+  // Node 22 的 Windows 版本在递归 cpSync 时可能提前退出，逐文件复制并限制类型。
+  for (const dir of ["data", "media"]) {
+    for (const item of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+      if (!item.isFile() || item.name.startsWith(".")) continue;
+      if (
+        dir === "data"
+          ? !item.name.endsWith(".json")
+          : !/\.(png|jpe?g|webp|gif|mp3|ogg|m4a|wav)$/i.test(item.name)
+      )
+        continue;
+      const source = join(item.parentPath, item.name);
+      const dest = join("dist/preview", source);
+      mkdirSync(dirname(dest), { recursive: true });
+      copyFileSync(source, dest);
+    }
+  }
+  writeFileSync("dist/preview/404.html", "<!doctype html><meta charset=utf-8><title>404</title>404");
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (process.argv.includes("--preview")) await buildPreview();
+  else {
+    await buildVite();
+    await buildWorker();
+  }
+}

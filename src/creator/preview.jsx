@@ -1,3 +1,12 @@
+import { toCardModel, toDetailModel } from "../posts/model";
+import React from "react";
+import { TextCover } from "../text/RichText";
+import { ImageGallery } from "../image/ImageGallery";
+import { DetailContent } from "../detail/DetailContent";
+import { useChannelViewport } from "../viewport";
+import { PostCard } from "../feed/PostCard";
+
+// 小卡和详情预览直接复用频道组件。
 // 两种二选一控件都用原生 radio，支持方向键和触屏。滑块只负责视觉反馈。
 export function Segments({ name, label, options, value, onChange, disabled }) {
   return <div className="rc-segments" role="radiogroup" aria-label={label}>
@@ -10,12 +19,10 @@ export function Segments({ name, label, options, value, onChange, disabled }) {
 }
 
 // 直接嵌入原版详情的可见面板。省略外层遮罩、全局快捷键、统计和弹窗路由，
-// 避免编辑器里打开第二层全屏弹窗。头像、正文、滚动条和点赞仍由原组件 pc 渲染。
+// 避免编辑器里打开第二层全屏弹窗。头像、正文、滚动条和点赞仍由原组件 DetailContent 渲染。
 const noop = () => {};
 function DetailPreview({ post, emojis, username, toggleLike, onBack }) {
-  const DetailBody = pc;
-  const TextCover = sQ;
-  const detail = hM(post);
+  const detail = toDetailModel(post);
   const scroll = React.useRef(null);
   return <>
     {/* 原版详情的半透明白色面板下只铺当前作品的模糊封面，避免把列表中其他作品导出。 */}
@@ -33,7 +40,7 @@ function DetailPreview({ post, emojis, username, toggleLike, onBack }) {
           coverAspectRatio={detail.coverAspectRatio} initialCoverLoadStatus="loading"
           interactive={false} targetRef={noop} onCurrentImageChange={noop} onImageExposed={noop}/>}
       </div>
-      <DetailBody detail={detail} emojis={emojis} username={username} isInteractive
+      <DetailContent detail={detail} emojis={emojis} username={username} isInteractive
         detailScrollRef={scroll} onToggleFavorite={toggleLike}/>
     </div>
   </>;
@@ -87,7 +94,7 @@ export function Preview({ post, emojis, username, card, panel, toggleLike, full 
       value={view} onChange={setView}/>
     <div className="rc-paper" aria-hidden={expanded}>
       <div className={"rc-card" + (full ? " rc-full" : "")} ref={card}>
-        <PostCard item={hR(post)} emojis={emojis} username={username} layoutWidth={width}
+        <PostCard item={toCardModel(post)} emojis={emojis} username={username} layoutWidth={width}
           onOpen={() => setView("detail")} onLike={toggleLike}/>
       </div>
     </div>

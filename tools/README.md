@@ -1,10 +1,19 @@
 # 本地工具
 
-日常开发使用仓库根目录的 npm run dev。build.mjs 构建页面和 Worker，dev.mjs 提供同源本地服务，seed.mjs 首次导入快照。手动同步使用 /admin，详见根目录 README。
+## 本地开发与构建
 
-开发服务使用 dist/dev/，正式构建使用 dist/pages/ 和 dist/worker.js，避免文件重建时覆盖正在上传的产物。构建时逐文件复制 public 下的静态资源，确保 Windows 上已有 dist 目录时也可重复构建。运行 npm run dev 后，服务从 5173 开始尝试监听，端口被占用时依次递增。请使用终端打印的地址。dev.mjs 仅在本机回环地址提供管理入口，不加载管理密码。线上由 Cloudflare Access 保护管理页，本地开发标记不会随构建发布。
+- dev.mjs 启动监听 127.0.0.1 的 Vite。/data、/media 和 /admin 交给本地 Miniflare，seed.mjs 首次初始化本地 D1 和 R2。修改 worker/ 下的 TS 或 HTML 后串行重建本地服务。
+- build.mjs 为本地调试和常规构建共用 Worker 打包配置。加 --preview 时只构建前端到 dist/preview/，移除转发文件并复制公开的 JSON 与媒体，不读取线上数据库。构建命令见根目录说明。
 
 update.py 写入 data/posts.json 时将所有动态的 isFavorited 统一设为 false，包含本轮未更新的旧动态。保留 likedBy 中的公开角色，仅由浏览器决定访客是否点过赞。
+
+## 比较上游静态包
+
+在仓库根目录执行 `npm run compare -- ../old-package ../new-package`，也可分别传入两个已解压的 JS 文件。只提供公开的静态文件，勿将抓包或账号数据放入仓库。
+
+compare-upstream.mjs 比较相对路径和 SHA-256，列出修改、增删和同内容改名。upstream-map.json 把原版中的稳定字符串关联到 React 源文件，例如 FINISH_HANDOFF 对应详情开合状态。工具使用 TypeScript 解析 JS，为包含标记的函数生成摘要，打印需要复核的模块及新版行列。工具不会执行输入、写入代码或发布内容。
+
+摘要会忽略部分标识符与内嵌函数，打包方式、属性名或标记变化都可能影响判断。未命中标记的新增代码要结合文件变化手动检查。先核对 JS 和 CSS、懒加载模块 ID 及素材引用，再迁移受影响的组件并按 [基准](../BASELINE.md) 对照。补充新组件的定位标记后，用两次相同输入验证没有误报。
 
 ## 发布
 

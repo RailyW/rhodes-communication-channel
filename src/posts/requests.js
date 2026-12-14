@@ -1,12 +1,17 @@
+import { channel } from "../channel";
+
+// 读写同源快照和本地点赞，保留原查询层的返回结构。
 async function requestPosts(e, t) {
-  return window.channel.list(t);
+  return channel.list(t);
 }
 async function requestMetadata(e) {
-  return window.channel.metadata(e);
+  return channel.metadata(e);
 }
 async function addFavorite(e, t) {
-  return window.channel.change(e, true);
+  return channel.change(e, true);
 }
 async function removeFavorite(e) {
-  return window.channel.change(e, false);
+  return channel.change(e, false);
 }
+
+export { addFavorite, removeFavorite, requestMetadata, requestPosts };

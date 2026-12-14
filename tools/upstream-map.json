@@ -1,0 +1,16 @@
+{
+  "src/startup/ChannelBackground.jsx": ["data-backdrop-scene"],
+  "src/startup/useInitialLoader.js": ["loading.networkError"],
+  "src/feed/ChannelScreen.jsx": ["data-category-transition", "data-scroll-root"],
+  "src/feed/FeedLayout.jsx": ["data-pagination-slot", "data-item-id"],
+  "src/feed/PostCard.tsx": ["data-note-card", "data-backdrop-card"],
+  "src/feed/FeedScroll.jsx": ["data-mouse-dragging", "data-no-mouse-drag"],
+  "src/feed/history.js": ["finishContentExit", "finishRefreshSettle"],
+  "src/detail/transition.ts": ["FINISH_HANDOFF", "START_HANDBACK"],
+  "src/detail/PostDetail.jsx": ["data-backdrop-detail-panel", "data-backdrop-detail-body"],
+  "src/detail/DetailContent.jsx": ["data-detail-backdrop-canvas"],
+  "src/music/MusicProgress.jsx": ["data-progress-instant"],
+  "src/image/ImageViewer.jsx": ["data-picture-lightbox", "data-carousel-gesture-ignore"],
+  "src/posts/metadata.js": ["ricc:category-cache:v1"],
+  "src/feed/useCategory.js": ["/api/posts/mark-read"]
+}
