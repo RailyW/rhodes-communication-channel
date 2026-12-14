@@ -8,7 +8,7 @@ update.py 写入 data/posts.json 时将所有动态的 isFavorited 统一设为 
 
 ## 创作面板构建
 
-build.mjs 将 src/creator/index.jsx 和 export.js 打成 ChannelCreator，放入原频道闭包中，共用页面 React 和 PostCard。创作样式另存为 dist/pages/creator.css，由 index.html 引用。dev.mjs 监听 src 下的修改，Worker 通过只读接口提供作者、背景等索引。无需额外安装前端依赖。
+build.mjs 将 src/creator/index.jsx 及其引用的 preview.jsx、export.js 打成 ChannelCreator，放入原频道闭包中，共用页面 React 和 PostCard。创作样式另存为 dist/pages/creator.css，由 index.html 引用。dev.mjs 监听 src 下的修改，Worker 通过只读接口提供作者、背景等索引。无需额外安装前端依赖。
 
 ## 自动取令牌（Windows）
 

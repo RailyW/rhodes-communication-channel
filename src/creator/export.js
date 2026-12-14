@@ -27,20 +27,31 @@ async function exportStyle() {
   const fonts = await Promise.all(["SourceHanSansCN-Medium", "SourceHanSansCN-Bold", "SourceCodePro-Medium"].map(async name => {
     const file = name === "SourceCodePro-Medium" ? name + ".536f6a" : name;
     const src = await embed("./assets/fonts/" + file + ".woff2");
-    return `@font-face{font-family:"${name}";src:url("${src}") format("woff2")}`;
+    // SVG 有单独的字体加载周期。解码大字库时允许回退字体，避免首次绘制正文透明。
+    return `@font-face{font-display:swap;font-family:"${name}";src:url("${src}") format("woff2")}`;
   }));
-  return css + fonts.join("") + "*{animation:none!important;transition:none!important}.rc-card{filter:none;width:100%;margin:0}";
+  return css + fonts.join("") + "*{animation:none!important;transition:none!important}.rc-card,.rc-detail.upNkSQ{filter:none;width:100%;margin:0}.rc-detail.upNkSQ{height:100%}";
 }
 
-// 保持原始 CSS 像素比例，等比输出高分辨率 PNG。对长文卡片限制画布尺寸。
-export async function downloadCard(node, author) {
+// 只复制所选作品，不带编辑器控件。详情按官方弹窗的宽高比导出，小卡保留全文开关。
+export async function downloadCard(node, author, format) {
   await document.fonts.ready;
   const copy = node.cloneNode(true);
   // 移除预览区随屏幕宽度变化的缩放，仍按原卡片的布局尺寸导出。
   copy.style.removeProperty("zoom");
   const width = node.offsetWidth, height = node.offsetHeight;
+  const size = getComputedStyle(document.documentElement).fontSize;
+  // cloneNode 不复制滚动位置。保留详情正文当前可见的部分和原版弹窗比例。
+  if (format === "detail") {
+    const scroll = node.querySelector(".aEuLBc .jQLmyF");
+    if (scroll?.scrollTop) {
+      copy.querySelector(".aEuLBc .kxOdg5").style.transform = "translateY(-" + scroll.scrollTop + "px)";
+    }
+  }
   const style = document.createElement("style");
   const css = exportStyle();
+  // 同一封面会在详情背景和正文中各用一次，同一次下载只读一次素材。
+  const assets = new Map();
   await Promise.all([...copy.querySelectorAll("img,image")].map(async el => {
     const attr = el.tagName === "IMG" ? "src" : "href";
     const url = el.getAttribute(attr) || el.getAttribute("xlink:href");
@@ -48,18 +59,18 @@ export async function downloadCard(node, author) {
     el.removeAttribute("srcset");
     el.removeAttribute("loading");
     el.removeAttribute("xlink:href");
-    el.setAttribute(attr, await embed(url));
+    if (!assets.has(url)) assets.set(url, embed(url));
+    el.setAttribute(attr, await assets.get(url));
   }));
   style.textContent = await css;
   copy.prepend(style);
-  const size = getComputedStyle(document.documentElement).fontSize;
   const markup = new XMLSerializer().serializeToString(copy);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" style="font-size:${size}"><foreignObject width="100%" height="100%">${markup}</foreignObject></svg>`;
   const image = new Image();
   image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   await image.decode();
   const canvas = document.createElement("canvas");
-  const scale = Math.min(1200 / width, 8192 / height);
+  const scale = Math.min((format === "detail" ? 1720 : 1200) / width, 8192 / height);
   canvas.width = Math.round(width * scale);
   canvas.height = Math.round(height * scale);
   const ctx = canvas.getContext("2d");
@@ -69,7 +80,7 @@ export async function downloadCard(node, author) {
   if (!blob) throw Error("无法生成图片");
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = author.replace(/[\\/:*?"<>|]/g, "_") + "-罗德岛动态.png";
+  link.download = author.replace(/[\\/:*?"<>|]/g, "_") + (format === "detail" ? "-罗德岛动态-详情.png" : "-罗德岛动态.png");
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }

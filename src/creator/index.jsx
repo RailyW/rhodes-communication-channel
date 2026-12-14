@@ -1,3 +1,4 @@
+import { Preview, Segments, DownloadButton } from "./preview.jsx";
 import { downloadCard } from "./export.js";
 
 // 由构建入口放入频道闭包，React、PostCard、hR 与列表页共用，无需第二个 React 根节点。
@@ -39,39 +40,6 @@ async function loadLibrary() {
   );
   return { authors: authors.flatMap(a => a.avatars.map(avatar => ({ name: a.name, avatar }))),
     backgrounds: backgrounds.filter(b => b.renderedCover) };
-}
-
-// 用同一个 PostCard 画预览和导出源；容器变化后重新计算原版图像规格和正文行数。
-function Preview({ post, emojis, username, card, toggleLike, full }) {
-  const [width, setWidth] = React.useState(400);
-  React.useLayoutEffect(() => {
-    // 频道在窄屏上会压缩根字号。整张预览等比放大，避免单独改动原组件字号。
-    const node = card.current;
-    const observer = new ResizeObserver(() => {
-      const natural = parseFloat(getComputedStyle(document.documentElement).fontSize) * 36.875;
-      const available = Math.min(426, node.parentElement.clientWidth - 2);
-      if (available > 0) {
-        node.style.zoom = Math.min(available / natural, 3);
-        setWidth(natural);
-      }
-    });
-    observer.observe(node.parentElement);
-    observer.observe(document.documentElement);
-    return () => observer.disconnect();
-  }, []);
-  // 预览在换封面、选头像与展开正文时轻轻落位。逐字输入时保持静止，导出克隆不带动画。
-  React.useLayoutEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const motion = card.current.animate([
-      { opacity: .72, transform: "translateY(7px) scale(.985)" },
-      { opacity: 1, transform: "none" },
-    ], { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" });
-    return () => motion.cancel();
-  }, [post.coverUrl, post.author.avatar, full]);
-  return <div className={"rc-card" + (full ? " rc-full" : "")} ref={card}>
-    <PostCard item={hR(post)} emojis={emojis} username={username}
-      layoutWidth={width} onOpen={() => {}} onLike={toggleLike}/>
-  </div>;
 }
 
 // 标签输入框与已确认标签分开存储，关闭后重开面板也能继续未完成的输入。
@@ -118,6 +86,7 @@ export function EditButton({ item }) {
 export function Editor({ disabled, emojis, username, onCreated }) {
   const modal = React.useRef(null);
   const card = React.useRef(null);
+  const panel = React.useRef(null);
   const input = React.useRef(null);
   const [editing, setEditing] = React.useState(null);
   const newDraft = React.useRef(null);
@@ -230,12 +199,13 @@ export function Editor({ disabled, emojis, username, onCreated }) {
   }
 
   // 导出和加入仅在本地进行，任何失败都保留输入，便于继续编辑。
-  async function finish(save) {
+  async function finish(format) {
     setBusy(true);
     setError("");
     try {
-      if (save) {
-        await downloadCard(card.current, post.author.name);
+      if (format) {
+        const node = format === "detail" ? panel.current : card.current;
+        await downloadCard(node, post.author.name, format);
       } else {
         const id = editing || "local-" + crypto.randomUUID();
         await window.channel.saveLocal(id, draft);
@@ -245,7 +215,7 @@ export function Editor({ disabled, emojis, username, onCreated }) {
       }
     } catch (err) {
       console.error("本地创作失败", err.name);
-      setError(save ? "导出失败，请确认图片已加载后重试。" : "未能保存到本机，请检查浏览器存储权限和剩余空间。");
+      setError(format ? "导出失败，请确认图片已加载后重试。" : "未能保存到本机，请检查浏览器存储权限和剩余空间。");
     } finally { setBusy(false); }
   }
 
@@ -270,11 +240,7 @@ export function Editor({ disabled, emojis, username, onCreated }) {
           <button className="rc-close" disabled={busy} aria-label="关闭" onClick={dismiss}>×</button>
         </header>
         {open && draft && library ? <div className="rc-layout">
-          <section className="rc-stage">
-            <div className="rc-paper">
-              <Preview {...{ post, emojis, username, full, card }} toggleLike={() => patch({ liked: !draft.liked })}/>
-            </div>
-          </section>
+          <Preview {...{ post, emojis, username, full, card, panel }} toggleLike={() => patch({ liked: !draft.liked })}/>
           <section className="rc-panel">
             <div className="rc-fields">
               {/* 直接修改署名不会影响头像，只有明确选择预设才同时替换两项。 */}
@@ -311,16 +277,9 @@ export function Editor({ disabled, emojis, username, onCreated }) {
               {/* 切换时仅替换配置区，文字标题、背景和上传的原图各自保留。 */}
               <div className="rc-row rc-section">
                 <strong>封面</strong>
-                <div className="rc-select">
-                  <select aria-label="封面类型" value={draft.type} disabled={busy}
-                    onChange={e => {
-                      const type = e.target.value;
-                      patch({ type, dark: type === "pic" && !draft.picture });
-                    }}>
-                    <option value="text" disabled={!library.backgrounds.length}>文字封面</option>
-                    <option value="pic">图片封面</option>
-                  </select><i/>
-                </div>
+                <Segments name="cover" label="封面类型" value={draft.type} disabled={busy}
+                  options={[["text", "文字封面", !library.backgrounds.length], ["pic", "图片封面"]]}
+                  onChange={type => patch({ type, dark: type === "pic" && !draft.picture })}/>
               </div>
               <div className="rc-cover" key={draft.type}>
                 {draft.type === "text" ? <>
@@ -362,8 +321,8 @@ export function Editor({ disabled, emojis, username, onCreated }) {
             </div>
             {error && <div role="alert">{error}</div>}
             <footer>
-              <button disabled={busy || needsImage} onClick={() => finish(true)}>↓ 下载 PNG</button>
-              <button disabled={busy || needsImage} onClick={() => finish(false)}>{busy ? "处理中…" : editing ? "保存修改" : "加入本地频道"}</button>
+              <DownloadButton disabled={busy || needsImage} onDownload={finish}/>
+              <button disabled={busy || needsImage} onClick={() => finish()}>{busy ? "处理中…" : editing ? "保存修改" : "加入本地频道"}</button>
             </footer>
           </section>
         </div> : <p className="rc-wait">{error || "正在读取频道素材…"}</p>}

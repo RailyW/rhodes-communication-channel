@@ -51,10 +51,22 @@
   background:radial-gradient(#acbabe77 .8px,transparent 1px) 0 0/14px 14px,
     linear-gradient(152deg,#e5e9eb,#c9d1d3);padding:18px 22px;gap:14px
 }
-.rc-paper {flex:1;overflow:auto;min-height:0;display:flex;overscroll-behavior:contain}
+.rc-paper {width:100%;flex:1;overflow:auto;min-height:0;display:flex;overscroll-behavior:contain}
 .rc-card {width:36.875rem;margin:auto;flex-shrink:0;filter:drop-shadow(0 8px 14px #283c4218)}
-.rc-card article {cursor:default}
-.rc-card .fTW7ae {display:none}
+/* 两种预览只切换容器可见性，隐藏层脱离布局，保持与可见层相同的可用宽度。 */
+.rc-stage {position:relative;align-items:center}
+.rc-paper[aria-hidden=true] {position:absolute;inset:0;visibility:hidden;pointer-events:none;overflow:hidden}
+.rc-paper[aria-hidden=false] {align-self:stretch}
+.rc-detail.upNkSQ {top:0;left:0;width:107.5rem;flex:none;margin:auto;filter:drop-shadow(0 .6rem 1.4rem #283c4226)}
+.rc-frost {position:absolute;inset:0;border-radius:inherit;overflow:hidden;background:#41484a}
+.rc-frost img {width:100%;height:100%;object-fit:cover;transform:scale(1.15);filter:blur(2.8rem) brightness(.68)}
+.rc-detail .CJRFU8:after {display:none}
+.rc-detail .GwPnVt {overflow-wrap:anywhere}
+.rc-dialog:has(.rc-stage[data-view=detail]) {width:min(1520px,96vw)}
+.rc-layout:has(.rc-stage[data-view=detail]) {grid-template-columns:1fr min(45%,540px)}
+@media (min-width:960px) {
+  .rc-dialog {transition:width .32s var(--rise)}
+}
 .rc-card .jBbOkT {--cover-zoom:1.01!important}
 .rc-full .YKlgPh {max-height:none}
 .rc-full .BmIMGe {mask-image:none!important;-webkit-mask-image:none!important;display:block!important;overflow-wrap:anywhere}
@@ -70,34 +82,56 @@
   font:15px/1.45 var(--font-medium),sans-serif;user-select:text;outline:none;
   transition:border-color .2s,background .2s,box-shadow .2s}
 .rc-input:focus-within {background:#fff;border-color:#12c6bf;box-shadow:0 0 0 3px #29ddd725}
-.rc-dialog button:focus-visible,.rc-upload:focus-within,.rc-dialog select:focus-visible,.rc-full-toggle input:focus-visible {
+.rc-dialog button:focus-visible,.rc-upload:focus-within,.rc-full-toggle input:focus-visible {
   outline:2px solid #1acdc6;outline-offset:1px
 }
 .rc-input input {min-width:0;flex:1;padding:0;outline:0;border:0;background:transparent;font:inherit;color:inherit}
 .rc-speaker {display:flex;align-items:center;gap:9px;padding:5px 8px}
 .rc-speaker img,.rc-avatars img {width:30px;height:30px;object-fit:cover;border-radius:50%}
-.rc-fields .rc-color,.rc-fields .rc-toggle,.rc-upload,.rc-select select {
+.rc-fields .rc-color,.rc-fields .rc-toggle,.rc-upload {
   border-radius:10px;background:#eef2f3;padding:8px 12px;white-space:nowrap
 }
 .rc-fields .rc-color[aria-pressed=false] {color:#fff;background:#364149}
 .rc-fields .rc-toggle[aria-expanded=true],.rc-upload:hover,.rc-fields .rc-toggle:hover {background:#b4f7f1}
-.rc-toggle,.rc-select {position:relative;display:flex;align-items:center;gap:10px}
-.rc-toggle i,.rc-select i {
+.rc-toggle {position:relative;display:flex;align-items:center;gap:10px}
+.rc-toggle i,.rc-download i {
   width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;
   transform:translateY(-2px) rotate(45deg);transition:transform .32s var(--rise);pointer-events:none
 }
 .rc-toggle[aria-expanded=true] i {transform:translateY(2px) rotate(225deg)}
-.rc-select i {position:absolute;right:13px}
-.rc-select select {
-  appearance:none;cursor:pointer;border:0;color:#20282c;font:inherit;
-  padding:7px 34px 7px 12px;transition:background .2s
+/* 封面和视图选择共享紧凑滑块，选项宽度相等，按键选择不改变表单布局。 */
+.rc-segments {
+  position:relative;display:grid;grid-template-columns:1fr 1fr;isolation:isolate;
+  padding:3px;border-radius:12px;background:#edf1f2;line-height:1.4
 }
-.rc-select select:hover {background:#dcefee}
+.rc-segments:before {
+  content:"";position:absolute;left:3px;top:3px;bottom:3px;width:calc(50% - 3px);border-radius:9px;
+  background:white;box-shadow:0 2px 5px #2d43491c;transition:transform .28s var(--rise)
+}
+.rc-segments:has(label:last-child input:checked):before {transform:translateX(100%)}
+.rc-segments label {position:relative;cursor:pointer;padding:6px 14px;text-align:center;font-size:14px;color:#647176}
+.rc-segments input {position:absolute;opacity:0;inset:0;cursor:pointer;width:100%;height:100%}
+.rc-segments label:has(:focus-visible) {outline:2px solid #15c9c2;border-radius:9px}
+.rc-segments input:checked + span {color:#172428;font-family:var(--font-bold)}
+.rc-segments input:disabled + span {opacity:.5}
+.rc-stage > .rc-segments {background:#bbc6ca99;flex:none}
+.rc-stage > .rc-segments label {color:#38454a;padding:7px 17px}
 .rc-upload {position:relative;overflow:hidden;cursor:pointer;font-size:14px;text-align:center}
 .rc-upload input {position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .rc-dialog footer {padding:14px 26px 18px;border-top:1px solid #eef1f2}
 .rc-dialog footer button {flex:1;padding:12px 6px;border-radius:24px;background:#edf1f2;font-family:var(--font-bold)}
-.rc-dialog footer button:last-child {background:#29ddd7}
+.rc-dialog footer > button:last-child {background:#29ddd7;box-sizing:border-box;padding-inline:0}
+.rc-download {position:relative;flex:1;display:flex}
+.rc-download > button {display:flex;gap:10px;align-items:center;justify-content:center}
+.rc-download > button[aria-expanded=false] i {transform:translateY(2px) rotate(225deg)}
+.rc-download-options {
+  position:absolute;bottom:calc(100% + 9px);left:0;right:0;display:grid;
+  background:white;border:1px solid #dfe7e9;border-radius:15px;box-shadow:0 5px 22px #1d394323;
+  padding:5px;animation:rc-rise .24s var(--rise)
+}
+.rc-dialog footer .rc-download-options button {border-radius:10px;background:white;padding:10px 0;font-size:14px}
+.rc-dialog footer .rc-download-options button:hover {background:#d2f8f5;box-shadow:none;transform:none;filter:none}
+
 .rc-dialog footer button:hover {filter:brightness(.95)}
 .rc-wait,.rc-dialog [role=alert] {padding:12px;text-align:center}
 .rc-dialog [role=alert] {color:#ad3723}
@@ -112,7 +146,9 @@
   .rc-stage,.rc-panel,.rc-fields {flex:none;overflow:visible}
   .rc-panel {position:relative}
   .rc-dialog footer {position:sticky;bottom:0;background:white;z-index:1}
-  .rc-stage {max-height:47dvh}
+  .rc-stage {max-height:52dvh;gap:8px;padding:10px}
+  .rc-dialog footer {padding-inline:14px}
+  .rc-dialog:has(.rc-stage[data-view=detail]) {width:94vw}
 }
 
 
@@ -145,7 +181,7 @@ article:hover .rc-edit,.rc-edit:focus-visible {opacity:1;pointer-events:auto;tra
 .rc-avatars button span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rc-avatars .rc-upload {background:#dce6e8}
 .rc-avatars .rc-upload:hover {background:#b4f7f1}
-.rc-fields :is(input,textarea,button,select) {scroll-margin-block:12px 90px}
+.rc-fields :is(input,textarea,button) {scroll-margin-block:12px 90px}
 .rc-body,.rc-cover textarea {width:100%}
 .rc-cover {animation:rc-rise .32s var(--rise)}
 .rc-pics {margin-top:8px;gap:13px}
