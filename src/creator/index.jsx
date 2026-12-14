@@ -2,13 +2,6 @@ import { downloadCard } from "./export.js";
 
 // 由构建入口放入频道闭包，React、PostCard、hR 与列表页共用，无需第二个 React 根节点。
 const placeholder = "./assets/imgs/avatar_default.77c92a.png";
-// 上传前只在预览里画一张灰底卡片。它不会出现在候选项，也不能用于发布和下载。
-const emptyPicture = {
-  url: "data:image/svg+xml," + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900"><rect width="100%" height="100%" fill="#dde4e5"/></svg>'
-  ),
-  ratio: 4 / 3,
-};
 
 // 重新编码本地位图，保留透明通道，去掉拍摄信息。外部 SVG、链接和文件名均不进入动态。
 async function readImage(file, limit, cover = false) {
@@ -46,26 +39,6 @@ async function loadLibrary() {
   );
   return { authors: authors.flatMap(a => a.avatars.map(avatar => ({ name: a.name, avatar }))),
     backgrounds: backgrounds.filter(b => b.renderedCover) };
-}
-
-// 将输入转换为频道现有字段。标签使用与频道原文相同的颜色标记，详情和缩略卡片共用正文。
-function compose(draft, library) {
-  const { name, avatar, type, picture = emptyPicture, text, tags, title, dark, background, liked } = draft;
-  const isText = type === "text";
-  const preset = background === -1
-    ? { ...library.backgrounds[0], backgroundUrl: draft.customCover, renderedCover: draft.customCover }
-    : library.backgrounds[background];
-  const labels = tags.map(tag => "#" + tag);
-  const content = [text.trim(), labels.length ? "[c=#5e5e5e]" + labels.join(" ") + "[/c]" : ""].filter(Boolean).join("\n");
-  return {
-    id: "creator-preview", type, content, author: { name: name.trim() || "博士", avatar },
-    title: isText ? title : "", coverUrl: isText ? preset.renderedCover : picture.url,
-    coverParams: isText ? { ...preset, type: "text", coordinateText: title } : null,
-    coverAspectRatio: isText ? 1308 / 899 : Math.max(.58, Math.min(picture.ratio, 2.4)),
-    displayParams: { authorNameColor: dark ? "#303638" : "#ffffff" },
-    assets: isText ? [] : [{ type: "image", url: picture.url }],
-    likedBy: [], categories: [], isFavorited: liked, isNew: false,
-  };
 }
 
 // 用同一个 PostCard 画预览和导出源；容器变化后重新计算原版图像规格和正文行数。
@@ -132,17 +105,16 @@ function Tags({ draft, patch }) {
   </div>;
 }
 
-// 表单数据只留在当前页面。列表和详情仍只接收原版字段，不把编辑状态传给频道接口。
-const works = new Map();
+// 仅为本机作品挂载悬停编辑入口，排序时间不参与卡片渲染。
 const editRequest = new EventTarget();
 export function EditButton({ item }) {
-  if (!works.has(item.id)) return null;
+  if (!window.channel.work(item.id)) return null;
   return <button className="rc-edit" onClick={() => editRequest.dispatchEvent(
     new CustomEvent("edit", { detail: item })
   )}>编辑 / 下载</button>;
 }
 
-// 关闭面板保留未提交的草稿，加入频道后恢复空白表单。卸载页面即释放所有本地图片。
+// 未发布的草稿只在当前页保留，已发布的作品从本机 IndexedDB 恢复。
 export function Editor({ disabled, emojis, username, onCreated }) {
   const modal = React.useRef(null);
   const card = React.useRef(null);
@@ -158,12 +130,12 @@ export function Editor({ disabled, emojis, username, onCreated }) {
   const [full, setFull] = React.useState(false);
   const [open, setOpen] = React.useState(false);
   const patch = values => setDraft(prev => ({ ...prev, ...values }));
-  const post = draft && compose(draft, library);
+  const post = draft && window.channel.composeLocal(draft);
 
   function reset(data) {
     setDraft({ name: data.authors[0]?.name || "博士", avatar: data.authors[0]?.avatar || placeholder,
       text: "", tags: [], tagInput: "", title: "Rhodes Island", type: data.backgrounds.length ? "text" : "pic",
-      background: 0, dark: !data.backgrounds.length, liked: false });
+      background: data.backgrounds[0], dark: !data.backgrounds.length, liked: false });
     setShowEmoji(false);
     setFull(false);
     setError("");
@@ -175,7 +147,7 @@ export function Editor({ disabled, emojis, username, onCreated }) {
       if (disabled || open) return;
       newDraft.current = draft;
       setEditing(item.id);
-      setDraft({ ...works.get(item.id), liked: item.isLiked });
+      setDraft({ ...window.channel.work(item.id).draft, liked: item.isLiked });
       setShowEmoji(false);
       setFull(false);
       start(true);
@@ -206,7 +178,8 @@ export function Editor({ disabled, emojis, username, onCreated }) {
     if (editing) {
       setEditing(null);
       if (newDraft.current) setDraft(newDraft.current);
-      else reset(library);
+      else if (library) reset(library);
+      else setDraft(null);
       newDraft.current = null;
     }
   }
@@ -215,7 +188,10 @@ export function Editor({ disabled, emojis, username, onCreated }) {
     setOpen(true);
     setError("");
     modal.current.showModal();
-    if (library) return;
+    if (library) {
+      if (!reopen && !draft) reset(library);
+      return;
+    }
     try {
       const data = await loadLibrary();
       setLibrary(data);
@@ -246,7 +222,7 @@ export function Editor({ disabled, emojis, username, onCreated }) {
       if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw Error("格式");
       const image = await readImage(file, avatar ? 512 : 2560, !avatar && draft.type === "text");
       if (avatar) patch({ avatar: image.url, customAvatar: image.url });
-      else if (draft.type === "text") patch({ customCover: image.url, background: -1 });
+      else if (draft.type === "text") patch({ customCover: image.url, useCustomCover: true });
       else patch({ picture: image, dark: false });
     } catch {
       setError("图片无法读取，请选择 PNG、JPEG 或 WebP 文件。");
@@ -262,15 +238,14 @@ export function Editor({ disabled, emojis, username, onCreated }) {
         await downloadCard(card.current, post.author.name);
       } else {
         const id = editing || "local-" + crypto.randomUUID();
-        works.set(id, draft);
-        await window.channel.saveLocal({ ...post, id });
-        await onCreated();
+        await window.channel.saveLocal(id, draft);
+        await onCreated(Boolean(editing));
         await dismiss();
         if (!editing) reset(library);
       }
     } catch (err) {
       console.error("本地创作失败", err.name);
-      setError(save ? "导出失败，请确认图片已加载后重试。" : "添加失败，请重试。");
+      setError(save ? "导出失败，请确认图片已加载后重试。" : "未能保存到本机，请检查浏览器存储权限和剩余空间。");
     } finally { setBusy(false); }
   }
 
@@ -294,7 +269,7 @@ export function Editor({ disabled, emojis, username, onCreated }) {
           <span className="rc-en">New post.</span>
           <button className="rc-close" disabled={busy} aria-label="关闭" onClick={dismiss}>×</button>
         </header>
-        {open && draft ? <div className="rc-layout">
+        {open && draft && library ? <div className="rc-layout">
           <section className="rc-stage">
             <div className="rc-paper">
               <Preview {...{ post, emojis, username, full, card }} toggleLike={() => patch({ liked: !draft.liked })}/>
@@ -353,10 +328,10 @@ export function Editor({ disabled, emojis, username, onCreated }) {
                     placeholder="输入封面文字" value={draft.title} onChange={e => patch({ title: e.target.value })}/>
                   <div className="rc-choices rc-pics">
                     {library.backgrounds.map((b, i) =>
-                      <button key={i} aria-label={"频道封面 " + (i+1)} aria-pressed={draft.background === i}
-                        onClick={() => patch({ background: i })}><img src={b.renderedCover} alt=""/></button>)}
-                    {draft.customCover && <button aria-label="我的封面" aria-pressed={draft.background === -1}
-                      onClick={() => patch({ background: -1 })}><img src={draft.customCover} alt=""/></button>}
+                      <button key={i} aria-label={"频道封面 " + (i+1)} aria-pressed={!draft.useCustomCover && draft.background?.renderedCover === b.renderedCover}
+                        onClick={() => patch({ background: b, useCustomCover: false })}><img src={b.renderedCover} alt=""/></button>)}
+                    {draft.customCover && <button aria-label="我的封面" aria-pressed={Boolean(draft.useCustomCover)}
+                      onClick={() => patch({ useCustomCover: true })}><img src={draft.customCover} alt=""/></button>}
                     {upload(false, "自选背景")}
                   </div>
                 </> : <div className="rc-picture">

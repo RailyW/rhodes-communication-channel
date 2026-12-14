@@ -461,6 +461,12 @@ function aU(e) {
           label: translations.get("categoryPicker.favorites"),
           icon: aI,
         },
+        // 自创动态沿用原版分类菜单、图标和切换动画，仅在本机筛选。
+        {
+          value: "mine",
+          label: translations.get("categoryPicker.mine"),
+          icon: aF,
+        },
         ...categories.map((e) => ({
           value: e.id,
           label: e.name,

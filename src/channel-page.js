@@ -1172,10 +1172,11 @@ var ChannelPage = function () {
       onInitialColumnWidthChange: initialLoader.isReady || initialLoader.message ? void 0 : E,
       onToggleBackground: toggleBackground,
       onExit: exitChannel,
-      // 新作品已写入内存快照。返回全部列表并滚到顶部，详情沿用原有开合动画。
-      onCreated: async () => {
+      // 编辑不改变发布时间、所在分类或滚动位置。新建后在「全部」或「我发布的」顶部查看。
+      onCreated: async (editing) => {
         await queryClient.invalidateQueries(postKeys.lists());
-        if (categoryTransition.selectedCategory !== "all") changeCategory("all");
+        if (editing) return;
+        if (!["all", "mine"].includes(categoryTransition.selectedCategory)) changeCategory("all");
         appRef.current?.scrollTo(0, 0);
       },
       onCategoryChange: changeCategory,

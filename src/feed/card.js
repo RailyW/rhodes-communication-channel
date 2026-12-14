@@ -215,7 +215,7 @@ let PostCard = (0, React.memo)(function (e) {
     "data-backdrop-card": item.id,
     "data-entry-cover-status": "pic" === item.type ? P : "music" === item.type ? y : void 0,
     children: [
-      // 只有本页新建的作品显示编辑入口，不改变原频道卡片或导出的图片。
+      // 只有本机发布的作品显示编辑入口，不改变原频道卡片或导出的图片。
       (0, jsxRuntime.jsx)(ChannelCreator.EditButton, { item }),
       (0, jsxRuntime.jsx)("button", {
         type: "button",
