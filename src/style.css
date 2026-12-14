@@ -4,7 +4,12 @@
    旋转后的 Y 轴对应屏幕负 X 轴，沿本地 Y 轴回移一个舞台高度。 */
 html,body {overflow:hidden}
 #channel-stage {position:absolute;top:0;left:0;width:100%;height:100%;overflow:clip;transform-origin:0 0}
-body[data-rotate="1"] #channel-stage {transform:rotate(90deg) translateY(-100%)}
+/* 竖握模拟横屏时，让浏览器分别合成旋转容器和四个常驻控件，避免 Safari
+   在滚动层或菜单重绘时漏画按钮。保留原有的按压变换、显隐条件和层级。 */
+body[data-rotate="1"] #channel-stage {transform:rotate(90deg) translateY(-100%);will-change:transform}
+body[data-rotate="1"] #channel-stage :is(.ZoIMzd,.CRW0wN,.rc-launch,.rc-orientation) {
+  will-change:transform
+}
 
 /* 真正滚动的是列表内部。两侧控件、标题、背景和所有频道弹层相对舞台定位，
    避开 iOS 对旋转祖先中 fixed 元素的独立合成。原生创作 dialog 仍在浏览器顶层。 */
