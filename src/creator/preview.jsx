@@ -49,13 +49,13 @@ export function Preview({ post, emojis, username, card, panel, toggleLike, full 
   const viewport = useChannelViewport();
   React.useLayoutEffect(() => {
     const stage = card.current.closest(".rc-stage");
-    const observer = new ResizeObserver(() => {
+    function measure() {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
       // 隐藏层绝对定位，宽度包含两侧内边距。始终用当前可见视图计算缩放。
       const available = stage.querySelector('.rc-paper[aria-hidden="false"]').clientWidth - 2;
       if (available <= 0) return;
-      // 竖屏的预览区随内容增高，按上限计算，避免调整缩放后反复触发布局。
-      // 横屏使用左栏实际高度。扣除切换按钮、间距和内边距，给取整留出两像素。
+      // 触屏预览区随内容增高，按上限计算，避免调整缩放后反复触发布局。
+      // 电脑使用左栏实际高度。扣除切换按钮、间距和内边距，给取整留出两像素。
       const style = getComputedStyle(stage);
       const height = (parseFloat(style.maxHeight) || stage.clientHeight)
         - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - parseFloat(style.rowGap)
@@ -66,9 +66,20 @@ export function Preview({ post, emojis, username, card, panel, toggleLike, full 
       card.current.style.zoom = Math.min(426, available, Math.max(120, height / cardRatio)) / natural;
       panel.current.style.zoom = Math.min(available / 107.5, height / 49.875) / rem;
       setWidth(natural);
+    }
+    // 首次渲染直接测量。后续变更等到下一帧再写入缩放，避免在 WebKit 的
+    // ResizeObserver 通知期间改变被观察元素的高度，导致同帧重复布局。
+    measure();
+    let frame;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
     });
     observer.observe(stage);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [post.coverAspectRatio, viewport.width, viewport.height]);
 
   // 只在切换视图或素材时过渡，不在输入时反复播放动画。

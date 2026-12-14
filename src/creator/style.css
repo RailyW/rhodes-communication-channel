@@ -28,8 +28,7 @@
 .rc-orientation:disabled {visibility:hidden;pointer-events:none}
 @media (hover:hover) {.rc-orientation:hover {transform:translateY(-2px)}}
 
-/* 原生 dialog 在浏览器顶层，不继承频道容器的旋转。单独旋转并交换可用宽高，
-   使用独立的 rotate 和 translate，避免与入场、退场的 transform 动画相互覆盖。 */
+/* 桌面始终使用左右分栏，手机只在频道竖屏时允许编辑。弹窗使用浏览器本身的坐标。 */
 .rc-dialog {
   container:creator / size;
   position:fixed; inset:0; margin:auto; padding:0; width:min(1080px,94vw); max-width:none;
@@ -37,11 +36,6 @@
   color:#22292c; background:white; overflow:hidden; font:15px/1.4 var(--font-medium),sans-serif;
   box-shadow:0 20px 90px #09141f38; user-select:text; text-align:left;
 }
-body[data-rotate="1"] .rc-dialog {
-  inset:50% auto auto 50%;margin:0;translate:-50% -50%;rotate:90deg;
-  width:min(1080px,94dvh);height:min(770px,93dvw)
-}
-body[data-rotate="1"] .rc-dialog:has(.rc-stage[data-view=detail]) {width:min(1520px,96dvh)}
 /* 原频道快速起步、缓慢停靠的曲线用于面板位移，短促回弹只用于小控件。 */
 .rc-dialog {
   --rise:cubic-bezier(.16,1,.3,1);--spring:cubic-bezier(.34,1.56,.64,1);
@@ -158,7 +152,7 @@ body[data-rotate="1"] .rc-dialog:has(.rc-stage[data-view=detail]) {width:min(152
 .rc-dialog footer button:hover {filter:brightness(.95)}
 .rc-wait,.rc-dialog [role=alert] {padding:12px;text-align:center}
 .rc-dialog [role=alert] {color:#ad3723}
-/* 表单按实际面板尺寸排版，横屏手机与旋转后的竖屏手机使用相同的左右分栏。 */
+/* 矮窗口压缩编辑区内边距，给预览和输入保留空间。 */
 @container creator (max-height:550px) {
   .rc-dialog header {padding:5px 16px;font-size:16px}
   .rc-stage,.rc-dialog footer,.rc-fields {padding:8px 14px}
@@ -167,7 +161,7 @@ body[data-rotate="1"] .rc-dialog:has(.rc-stage[data-view=detail]) {width:min(152
   .rc-row {margin-bottom:7px}
   .rc-section {margin-top:10px;padding-top:10px}
 }
-/* 竖屏时在宽显示器上也保持纵向编辑；窄屏按钮使用最小可读字号。 */
+/* 窄屏按钮使用最小可读字号，触屏弹窗独立于桌面分栏。 */
 @media (max-width:720px) {
   body[data-orientation="portrait"] .rc-launch {
     font-size:10px;gap:3px;padding:3px 6px 3px 3px;
@@ -175,13 +169,13 @@ body[data-rotate="1"] .rc-dialog:has(.rc-stage[data-view=detail]) {width:min(152
   }
   body[data-orientation="portrait"] .rc-launch span {font-size:13px;height:15px;width:15px}
 }
-body[data-orientation="portrait"] .rc-dialog,
-body[data-orientation="portrait"] .rc-dialog:has(.rc-stage[data-view=detail]) {width:min(94vw,600px)}
-body[data-orientation="portrait"] .rc-layout {display:flex;flex-direction:column;overflow:auto}
-body[data-orientation="portrait"] :is(.rc-stage,.rc-panel,.rc-fields) {flex:none;overflow:visible}
-body[data-orientation="portrait"] .rc-panel {position:relative}
-body[data-orientation="portrait"] .rc-dialog footer {position:sticky;bottom:0;background:white;z-index:1;padding-inline:14px}
-body[data-orientation="portrait"] .rc-stage {max-height:55cqh;gap:8px;padding:10px}
+.rc-dialog[data-layout=stack],
+.rc-dialog[data-layout=stack]:has(.rc-stage[data-view=detail]) {width:min(94vw,600px)}
+.rc-dialog[data-layout=stack] .rc-layout {display:flex;flex-direction:column;overflow:auto}
+.rc-dialog[data-layout=stack] :is(.rc-stage,.rc-panel,.rc-fields) {flex:none;overflow:visible}
+.rc-dialog[data-layout=stack] .rc-panel {position:relative}
+.rc-dialog[data-layout=stack] footer {position:sticky;bottom:0;background:white;z-index:1;padding-inline:14px}
+.rc-dialog[data-layout=stack] .rc-stage {max-height:55cqh;gap:8px;padding:10px}
 
 /* 本地作品右上角的操作位于原版透明点击层之上，不占用卡片正文。 */
 .rc-edit {
@@ -281,4 +275,91 @@ article .rc-edit:hover {transform:translateY(-1px)}
   .rc-orientation,.rc-orientation svg,.rc-launch,.rc-launch span,.rc-dialog[open],.rc-dialog::backdrop,.rc-dialog *,.rc-dialog *::before,.rc-edit {
     transition:none!important;animation:none!important
   }
+}
+
+/* 个人说话人放在默认列表之前，添加区使用独立姓名和头像，不覆盖当前卡片。 */
+.rc-speakers {background:#f2f5f6;border-radius:14px;padding:4px 11px 10px;overflow:hidden}
+.rc-speakers .rc-avatars {
+  grid-template-columns:repeat(auto-fill,minmax(min(132px,100%),1fr));padding:6px;gap:10px;
+  border-radius:0;background:none
+}
+.rc-speakers .rc-personal {max-height:152px}
+.rc-preset-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 5px 5px;color:#526267;font-size:13px}
+.rc-preset-heading strong,.rc-speakers strong.rc-preset-heading {font-family:var(--font-bold)}
+.rc-preset-heading + .rc-preset-heading,.rc-personal + .rc-preset-heading,.rc-add-form + .rc-preset-heading {
+  border-top:1px solid #dce4e6;margin-top:7px;padding-top:10px
+}
+.rc-fields .rc-preset-heading button,.rc-add-actions button,.rc-add-main .rc-upload {
+  padding:7px 11px;border-radius:9px;background:#d4f8f5;color:#136661;white-space:nowrap
+}
+.rc-fields .rc-preset-heading button:hover,.rc-add-main .rc-upload:hover {background:#abf2ed}
+.rc-person {position:relative;min-width:0;animation:rc-rise .24s var(--rise)}
+.rc-person button:first-child {width:100%}
+.rc-fields .rc-person:has(.rc-remove) button:first-child {padding-right:29px}
+.rc-fields .rc-person .rc-remove {
+  position:absolute;right:1px;top:50%;translate:0 -50%;background:transparent;padding:0;color:#78878c;
+  width:28px;height:32px;justify-content:center;font:18px/1 Arial
+}
+.rc-fields .rc-person .rc-remove:hover {color:#c6453a;background:#ffeded;transform:none}
+.rc-add-form {display:grid;gap:10px;padding:10px;background:#fff;border-radius:11px;animation:rc-rise .24s var(--rise)}
+.rc-add-main,.rc-add-actions {display:flex;align-items:center;gap:8px}
+.rc-add-main .rc-input {width:0;padding:7px;font-size:16px}
+.rc-add-main img {width:36px;height:36px;border-radius:50%}
+.rc-add-actions {justify-content:flex-end}
+.rc-fields .rc-add-actions button {font-size:14px;min-width:72px;background:#edf1f2}
+.rc-fields .rc-add-actions button[type=submit] {background:#29ddd7}
+.rc-add-main .rc-upload {font-size:13px}
+.rc-fields .rc-speaker input {font-size:16px}
+
+/* 裁剪在独立顶层对话框内进行。缩放和拖动只改变取景框中的图片，确认时才导出。 */
+.rc-crop {
+  --rise:cubic-bezier(.16,1,.3,1);--frame-height:clamp(156px,45dvh,400px);
+  position:fixed;inset:0;margin:auto;width:min(500px,94vw);max-width:none;max-height:94dvh;
+  padding:0;border:0;border-radius:20px;overflow:auto;overscroll-behavior:contain;
+  color:#20292b;background:white;box-shadow:0 18px 70px #15212340;
+  font:15px/1.4 var(--font-medium),sans-serif;text-align:left
+}
+.rc-crop[open] {animation:rc-in .28s var(--rise)}
+.rc-crop::backdrop {background:#1420248c;backdrop-filter:blur(5px);animation:rc-fade .2s}
+.rc-crop-heading,.rc-ratios,.rc-zoom,.rc-crop-actions {display:flex;align-items:center;gap:10px;margin:15px 18px}
+.rc-crop-heading {justify-content:space-between}
+.rc-crop-heading strong {font:18px var(--font-bold),sans-serif}
+.rc-crop button {border:0;cursor:pointer;background:#eef2f3;color:inherit;font:inherit;
+  border-radius:10px;padding:7px 14px;transition:background .18s,transform .18s}
+.rc-crop button:hover {background:#d2f8f5}
+.rc-crop button:active {transform:scale(.96)}
+.rc-crop :focus-visible {outline:2px solid #11b7b1;outline-offset:2px}
+.rc-crop-stage {
+  display:grid;place-items:center;grid-template-columns:minmax(0,1fr);padding:12px 16px;
+  background:radial-gradient(#acbabe77 .8px,transparent 1px) 0 0/14px 14px,linear-gradient(150deg,#e5e9eb,#c9d1d3)
+}
+.rc-crop-frame {
+  position:relative;overflow:hidden;background:#f6f9fa;width:min(100%,calc(var(--frame-height) * var(--ratio)));
+  aspect-ratio:var(--ratio);cursor:grab;touch-action:none;user-select:none;-webkit-touch-callout:none;
+  border-radius:6px;box-shadow:0 0 0 1px white,0 4px 18px #203a411c
+}
+.rc-crop-frame:active {cursor:grabbing}
+.rc-crop-frame img {position:absolute;max-width:none;max-height:none;pointer-events:none}
+/* 头像的四角只在预览中变暗，保留方形底图供各尺寸的圆形头像复用。 */
+.rc-crop-frame[data-kind=avatar]::before {
+  content:"";position:absolute;inset:0;z-index:1;border-radius:50%;box-shadow:0 0 0 500px #101b23a6;
+  border:1px solid white;pointer-events:none
+}
+.rc-crop-frame::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,transparent calc(100% - 1px),#fff7 0) 0 0/33.3333% 100%,
+    linear-gradient(transparent calc(100% - 1px),#fff7 0) 0 0/100% 33.3333%;opacity:.65
+}
+.rc-crop-frame:active::after {opacity:1}
+.rc-ratios {gap:4px;background:#edf1f2;padding:4px;border-radius:12px}
+.rc-ratios button {flex:1;font-size:14px;padding:7px 0;background:transparent;border-radius:9px;color:#536166}
+.rc-ratios button[aria-pressed=true] {background:white;box-shadow:0 2px 6px #2340421c;color:#162528}
+.rc-zoom input {flex:1;min-width:0;accent-color:#0fbdb8;cursor:pointer;height:28px}
+.rc-zoom output {min-width:46px;text-align:right;font:14px SourceCodePro-Medium,monospace}
+.rc-crop-actions button {flex:1;border-radius:22px;font-family:var(--font-bold);padding:11px 0}
+.rc-crop-actions button:last-child {background:#29ddd7}
+.rc-crop [role=alert] {text-align:center;color:#ad3723}
+@media (prefers-reduced-motion:reduce) {
+  .rc-crop[open],.rc-crop::backdrop,.rc-crop button {animation:none;transition:none}
 }

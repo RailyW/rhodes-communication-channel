@@ -1,33 +1,10 @@
+import { CropDialog, openImage } from "./crop.jsx";
+import { SpeakerField, readSpeakers, lastSpeaker } from "./presets.jsx";
 import { Preview, Segments, DownloadButton } from "./preview.jsx";
 import { downloadCard } from "./export.js";
 
 // 由构建入口放入频道闭包，React、PostCard、hR 与列表页共用，无需第二个 React 根节点。
 const placeholder = "./assets/imgs/avatar_default.77c92a.png";
-
-// 重新编码本地位图，保留透明通道，去掉拍摄信息。外部 SVG、链接和文件名均不进入动态。
-async function readImage(file, limit, cover = false) {
-  const image = await createImageBitmap(file);
-  const scale = Math.min(1, limit / Math.max(image.width, image.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = cover ? 1308 : Math.max(1, Math.round(image.width * scale));
-  canvas.height = cover ? 899 : Math.max(1, Math.round(image.height * scale));
-  const ctx = canvas.getContext("2d");
-  // 文字卡片的原版 SVG 要求已渲染好的背景，居中裁剪以避免纵图被横向拉伸。
-  const fit = Math.max(canvas.width / image.width, canvas.height / image.height);
-  const width = image.width * fit, height = image.height * fit;
-  ctx.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
-  if (cover) {
-    const tint = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    tint.addColorStop(0, "#23c7c9");
-    tint.addColorStop(.32, "#23c7c9ee");
-    tint.addColorStop(1, "#23c7c900");
-    ctx.fillStyle = tint;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-  }
-  image.close();
-  return { url: canvas.toDataURL(file.type === "image/jpeg" ? "image/jpeg" : "image/png", .95),
-    ratio: canvas.width / canvas.height };
-}
 
 // 仅取说话人预设与文字背景。图片封面只接受用户在当前设备选取的文件。
 async function loadLibrary() {
@@ -73,10 +50,23 @@ function Tags({ draft, patch }) {
   </div>;
 }
 
+// 以主指针区分触屏设备与电脑，独立于频道选择的方向。浏览器切换设备模拟时同步更新。
+const touchDevice = matchMedia("(pointer: coarse)");
+function observeDevice(update) {
+  touchDevice.addEventListener("change", update);
+  return () => touchDevice.removeEventListener("change", update);
+}
+function useCreatorLayout() {
+  const touch = React.useSyncExternalStore(observeDevice, () => touchDevice.matches);
+  const { landscape } = React.useContext(gH);
+  return { touch, hidden: touch && landscape };
+}
+
 // 仅为本机作品挂载悬停编辑入口，排序时间不参与卡片渲染。
 const editRequest = new EventTarget();
 export function EditButton({ item }) {
-  if (!window.channel.work(item.id)) return null;
+  const { hidden } = useCreatorLayout();
+  if (hidden || !window.channel.work(item.id)) return null;
   return <button className="rc-edit" onClick={() => editRequest.dispatchEvent(
     new CustomEvent("edit", { detail: item })
   )}>编辑 / 下载</button>;
@@ -99,7 +89,10 @@ function OrientationButton({ disabled }) {
 
 // 未发布的草稿只在当前页保留，已发布的作品从本机 IndexedDB 恢复。
 export function Editor({ disabled, emojis, username, onCreated }) {
+  const { touch, hidden } = useCreatorLayout();
   const modal = React.useRef(null);
+  const [crop, setCrop] = React.useState(null);
+  const [speakers, setSpeakers] = React.useState([]);
   const card = React.useRef(null);
   const panel = React.useRef(null);
   const input = React.useRef(null);
@@ -109,15 +102,16 @@ export function Editor({ disabled, emojis, username, onCreated }) {
   const [draft, setDraft] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
-  const [showPresets, setShowPresets] = React.useState(false);
   const [showEmoji, setShowEmoji] = React.useState(false);
   const [full, setFull] = React.useState(false);
   const [open, setOpen] = React.useState(false);
   const patch = values => setDraft(prev => ({ ...prev, ...values }));
   const post = draft && window.channel.composeLocal(draft);
 
-  function reset(data) {
-    setDraft({ name: data.authors[0]?.name || "博士", avatar: data.authors[0]?.avatar || placeholder,
+  // 新建时恢复上次使用的个人预设。编辑旧作品始终使用作品里自己的头像与姓名。
+  function reset(data, personal = speakers) {
+    const author = lastSpeaker(personal) || data.authors[0];
+    setDraft({ name: author?.name || "博士", avatar: author?.avatar || placeholder,
       text: "", tags: [], tagInput: "", title: "Rhodes Island", type: data.backgrounds.length ? "text" : "pic",
       background: data.backgrounds[0], dark: !data.backgrounds.length, liked: false });
     setShowEmoji(false);
@@ -128,7 +122,7 @@ export function Editor({ disabled, emojis, username, onCreated }) {
   // 编辑已添加的作品时暂存未发布的输入；关闭后仍可从创建入口继续写。
   React.useEffect(() => {
     function edit({ detail: item }) {
-      if (disabled || open) return;
+      if (hidden || disabled || open) return;
       newDraft.current = draft;
       setEditing(item.id);
       setDraft({ ...window.channel.work(item.id).draft, liked: item.isLiked });
@@ -138,7 +132,12 @@ export function Editor({ disabled, emojis, username, onCreated }) {
     }
     editRequest.addEventListener("edit", edit);
     return () => editRequest.removeEventListener("edit", edit);
-  }, [disabled, open, draft, library]);
+  }, [hidden, disabled, open, draft, library, speakers]);
+
+  // 桌面调试中切到触屏横屏时一并关闭弹窗，继续保留新建草稿。
+  React.useEffect(() => {
+    if (hidden && open) modal.current.close();
+  }, [hidden, open]);
 
   // 保留预览到退场结束，避免原生对话框关闭时短暂露出空白面板。
   async function dismiss() {
@@ -156,7 +155,7 @@ export function Editor({ disabled, emojis, username, onCreated }) {
   }
 
   function close() {
-    setShowPresets(false);
+    setCrop(null);
     setShowEmoji(false);
     setOpen(false);
     if (editing) {
@@ -177,9 +176,11 @@ export function Editor({ disabled, emojis, username, onCreated }) {
       return;
     }
     try {
-      const data = await loadLibrary();
+      // 个人存储不可用时仍允许使用频道自带素材。
+      const [data, personal] = await Promise.all([loadLibrary(), readSpeakers().catch(() => [])]);
+      setSpeakers(personal);
       setLibrary(data);
-      if (!reopen) reset(data);
+      if (!reopen) reset(data, personal);
     } catch {
       setError("素材加载失败，请关闭后重新打开。");
     }
@@ -196,21 +197,26 @@ export function Editor({ disabled, emojis, username, onCreated }) {
     });
   }
 
-  async function pick(event, avatar = false) {
+  async function pick(event, onAvatar) {
     const file = event.target.files[0];
     if (!file) return;
     event.target.value = "";
     setBusy(true);
     setError("");
     try {
-      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw Error("格式");
-      const image = await readImage(file, avatar ? 512 : 2560, !avatar && draft.type === "text");
-      if (avatar) patch({ avatar: image.url, customAvatar: image.url });
-      else if (draft.type === "text") patch({ customCover: image.url, useCustomCover: true });
-      else patch({ picture: image, dark: false });
+      const kind = onAvatar ? "avatar" : draft.type === "text" ? "background" : "picture";
+      setCrop({ ...await openImage(file, kind), onAvatar });
     } catch {
       setError("图片无法读取，请选择 PNG、JPEG 或 WebP 文件。");
     } finally { setBusy(false); }
+  }
+
+  // 仅在确认裁剪时替换对应字段。取消不会覆盖草稿中的旧图片。
+  function applyCrop(image) {
+    if (crop.kind === "avatar") crop.onAvatar(image.url);
+    else if (crop.kind === "background") patch({ customCover: image.url, useCustomCover: true });
+    else patch({ picture: image, dark: false });
+    setCrop(null);
   }
 
   // 导出和加入仅在本地进行，任何失败都保留输入，便于继续编辑。
@@ -235,20 +241,21 @@ export function Editor({ disabled, emojis, username, onCreated }) {
   }
 
   // 头像与文字背景允许替换，图片封面只有一个本地文件入口。
-  const upload = (avatar, label) => <label className="rc-upload">
+  const upload = (label, onAvatar) => <label className="rc-upload">
     <span>＋ {label}</span>
-    <input aria-label={avatar ? "上传头像" : "上传图片"} type="file" accept="image/png,image/jpeg,image/webp"
-      disabled={busy} onChange={event => pick(event, avatar)}/>
+    <input aria-label={onAvatar ? "上传头像" : "上传图片"} type="file" accept="image/png,image/jpeg,image/webp"
+      disabled={busy} onChange={event => pick(event, onAvatar)}/>
   </label>;
   const needsImage = draft?.type === "pic" && !draft.picture;
 
   return <>
     <OrientationButton disabled={disabled}/>
-    <button className="rc-launch" disabled={disabled} onClick={() => start()}>
+    {!hidden && <button className="rc-launch" disabled={disabled} onClick={() => start()}>
       <span aria-hidden="true">＋</span>创建动态
-    </button>
+    </button>}
+    {crop && a3.createPortal(<CropDialog source={crop} onApply={applyCrop} onCancel={() => setCrop(null)}/>, document.body)}
     {a3.createPortal(
-      <dialog className="rc-dialog" ref={modal} aria-labelledby="rc-title"
+      <dialog className="rc-dialog" data-layout={touch ? "stack" : "split"} ref={modal} aria-labelledby="rc-title"
         onClose={close} onCancel={e => { e.preventDefault(); if (!busy) dismiss(); }}>
         <header>
           <span className="rc-symbol">＋</span><strong id="rc-title">{editing ? "编辑动态" : "创建动态"}</strong>
@@ -259,36 +266,8 @@ export function Editor({ disabled, emojis, username, onCreated }) {
           <Preview {...{ post, emojis, username, full, card, panel }} toggleLike={() => patch({ liked: !draft.liked })}/>
           <section className="rc-panel">
             <div className="rc-fields">
-              {/* 直接修改署名不会影响头像，只有明确选择预设才同时替换两项。 */}
-              <div className="rc-row">
-                <strong>说话人</strong>
-                <div className="rc-speaker rc-input">
-                  <img src={draft.avatar} alt=""/>
-                  <input aria-label="说话人名称" value={draft.name} placeholder="博士" maxLength={24}
-                    onChange={e => patch({ name: e.target.value })}/>
-                </div>
-                <button className="rc-toggle" aria-expanded={showPresets} aria-controls="rc-presets"
-                  onClick={() => setShowPresets(!showPresets)}>预设<i/></button>
-                <button className="rc-color" aria-label="切换名字颜色" title="切换深浅色名字" aria-pressed={draft.dark}
-                  onClick={() => patch({ dark: !draft.dark })}>Aa</button>
-              </div>
-              <div id="rc-presets" className="rc-fold" data-open={showPresets}>
-                <div>
-                  <div className="rc-choices rc-avatars">
-                    {library.authors.map(({ name, avatar }) =>
-                      <button key={name+avatar} aria-pressed={draft.avatar === avatar && draft.name === name}
-                        onClick={() => {
-                          patch({ avatar, name });
-                          setShowPresets(false);
-                        }}><img src={avatar} alt=""/><span>{name}</span></button>)}
-                    <button aria-pressed={draft.avatar === placeholder} onClick={() => patch({ avatar: placeholder })}>
-                      <img src={placeholder} alt=""/>默认头像</button>
-                    {draft.customAvatar && <button aria-pressed={draft.avatar === draft.customAvatar}
-                      onClick={() => patch({ avatar: draft.customAvatar })}><img src={draft.customAvatar} alt=""/>我的头像</button>}
-                    {upload(true, "自选头像")}
-                  </div>
-                </div>
-              </div>
+              <SpeakerField {...{draft, patch, speakers, setSpeakers, upload, placeholder, busy}}
+                authors={library.authors}/>
 
               {/* 切换时仅替换配置区，文字标题、背景和上传的原图各自保留。 */}
               <div className="rc-row rc-section">
@@ -307,11 +286,11 @@ export function Editor({ disabled, emojis, username, onCreated }) {
                         onClick={() => patch({ background: b, useCustomCover: false })}><img src={b.renderedCover} alt=""/></button>)}
                     {draft.customCover && <button aria-label="我的封面" aria-pressed={Boolean(draft.useCustomCover)}
                       onClick={() => patch({ useCustomCover: true })}><img src={draft.customCover} alt=""/></button>}
-                    {upload(false, "自选背景")}
+                    {upload("自选背景")}
                   </div>
                 </> : <div className="rc-picture">
                   {draft.picture && <img src={draft.picture.url} alt="当前图片封面"/>}
-                  {upload(false, draft.picture ? "更换图片" : "上传图片")}
+                  {upload(draft.picture ? "更换图片" : "上传图片")}
                 </div>}
               </div>
 
