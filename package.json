@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
-    "dev": "node tools/dev.mjs"
+    "dev": "node tools/dev.mjs",
+    "deploy": "npm run build && wrangler deploy --config worker/wrangler.jsonc && wrangler pages deploy dist/pages --project-name rhodes-communication --branch main"
   },
   "engines": {
     "node": ">=22.13"
@@ -14,5 +15,8 @@
     "esbuild": "^0.28.2",
     "miniflare": "^4.20260730.0",
     "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "jose": "^6.3.1"
   }
 }

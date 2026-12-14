@@ -1,0 +1,19 @@
+{
+  "name": "rhodes-communication",
+  "main": "../dist/worker.js",
+  "compatibility_date": "2026-06-01",
+  // 后台只接受 Pages 的服务绑定，关闭外部直连和版本预览地址。
+  "workers_dev": false,
+  "preview_urls": false,
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "rhodes-communication",
+    "database_id": "7d051641-a12a-46b2-96ba-2dbd86490b6b"
+  }],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "rhodes-communication" }],
+  // 公开的签发方与应用标识，邮箱白名单仅在 Cloudflare Access 中维护。
+  "vars": {
+    "ACCESS_ISSUER": "https://rin977.cloudflareaccess.com",
+    "ACCESS_AUD": "7019ad282f52bdbeba27a01102ee051169a0d45e63e64e1b298586308d41b29d"
+  }
+}

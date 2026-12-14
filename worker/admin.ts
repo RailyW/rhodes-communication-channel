@@ -1,7 +1,31 @@
+import { createRemoteJWKSet, jwtVerify } from "jose";
 import html from "./admin.html";
 import { metadata, type Env } from "./data";
 import { sync } from "./sync";
 import { SyncError } from "./upstream";
+
+// 同一个 Worker 实例复用 Cloudflare 公钥，密钥轮换时由 jose 自动重新获取。
+let keys: ReturnType<typeof createRemoteJWKSet> | undefined;
+
+// 管理页面、状态查询和写入共用此校验。只信任本站 Access 应用签发的有效身份，
+// 不根据请求头中可自行填写的邮箱决定权限，邮箱白名单由 Access 管理。
+async function authorized(request: Request, env: Env, url: URL) {
+  if (env.LOCAL_DEV === "1")
+    return url.protocol === "http:" && ["127.0.0.1", "localhost"].includes(url.hostname);
+  const token = request.headers.get("Cf-Access-Jwt-Assertion");
+  const { ACCESS_ISSUER: issuer, ACCESS_AUD: audience } = env;
+  if (!token || !issuer || !audience) return false;
+  try {
+    keys ??= createRemoteJWKSet(new URL("/cdn-cgi/access/certs", issuer));
+    await jwtVerify(token, keys, {
+      issuer, audience, algorithms: ["RS256"], requiredClaims: ["exp", "email"],
+    });
+    return true;
+  } catch {
+    // 签名无效、登录到期或暂时无法取得公钥时，都不执行管理操作。
+    return false;
+  }
+}
 
 export async function admin(request: Request, env: Env) {
   const url = new URL(request.url);
@@ -9,24 +33,8 @@ export async function admin(request: Request, env: Env) {
     "Cache-Control": "no-store",
     "Referrer-Policy": "no-referrer",
   };
-  if (!env.ADMIN_SECRET)
-    return new Response("未设置 ADMIN_SECRET", { status: 503, headers });
-  const expected =
-    "Basic " +
-    btoa(
-      Array.from(
-        new TextEncoder().encode("admin:" + env.ADMIN_SECRET),
-        (byte) => String.fromCharCode(byte),
-      ).join(""),
-    );
-  if (request.headers.get("Authorization") !== expected)
-    return new Response(null, {
-      status: 401,
-      headers: {
-        ...headers,
-        "WWW-Authenticate": 'Basic realm="Channel Admin", charset="UTF-8"',
-      },
-    });
+  if (!(await authorized(request, env, url)))
+    return new Response("请通过 Cloudflare Access 登录管理页", { status: 403, headers });
   if (request.method === "GET" && ["/admin", "/admin/"].includes(url.pathname))
     return new Response(html, {
       headers: {

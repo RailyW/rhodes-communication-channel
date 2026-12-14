@@ -1220,11 +1220,17 @@ function a6() {
 var a8 = (e) => {
   let { children: children } = e,
     [n, r] = (0, React.useState)(!1),
-    { width: width, height: height } = (0, aq.PF)();
+    { width: width, height: height } = (0, aq.PF)(),
+    { landscape } = React.useContext(gH);
   return (
     (0, React.useLayoutEffect)(() => {
-      width <= 0 || height <= 0 || ((0, au.Z1)(width, height, 16), r(!0));
-    }, [height, width]),
+      if (width <= 0 || height <= 0) return;
+      // 宽屏竖排时，把原双列内容区限制在约 86% 屏高的宽度内，背景仍铺满窗口。
+      // 横屏恢复频道原始的 16:9 缩放。共用根字号保证测量、动画与点击区域一致。
+      const designWidth = landscape ? width : Math.min(width, height * 4 / 3);
+      (0, au.Z1)(designWidth, height, 16);
+      r(!0);
+    }, [height, width, landscape]),
     (0, jsxRuntime.jsx)(a4.Provider, {
       value: n,
       children: (0, jsxRuntime.jsx)("div", {

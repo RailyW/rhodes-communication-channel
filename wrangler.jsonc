@@ -1,0 +1,11 @@
+{
+  "name": "rhodes-communication",
+  "pages_build_output_dir": "./dist/pages",
+  "compatibility_date": "2026-06-01",
+  // 只在 Pages 的生产环境连接真实后台，预览部署不能访问管理接口。
+  "env": {
+    "production": {
+      "services": [{ "binding": "CHANNEL", "service": "rhodes-communication" }]
+    }
+  }
+}

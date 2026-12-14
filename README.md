@@ -11,9 +11,15 @@ npm ci
 npm run dev
 ```
 
-打开终端打印的地址，默认是 [频道首页](http://127.0.0.1:5173/)。如果 5173 已被占用，服务会自动尝试后续端口。建议使用 Chrome 横屏并开启硬件加速。保存源码后刷新浏览器。Ctrl+C 停止服务。
+打开终端打印的地址，默认是 [频道首页](http://127.0.0.1:5173/)。如果 5173 已被占用，服务会自动尝试后续端口。建议使用 Chrome 并开启硬件加速。保存源码后刷新浏览器。Ctrl+C 停止服务。
 
 首次启动会把仓库内的六份 JSON 和 media/ 导入本地 Miniflare 的 D1 和 R2。以后沿用 .wrangler/ 中的数据，手动同步不会修改仓库快照。需要重新导入时先停服，把 .wrangler/ 改名备份，再启动。不要直接将仓库根目录作为静态站点发布。
+
+## 横竖屏
+
+首次进入默认竖屏。点击右下角方向按钮切换横竖屏，本站用 localStorage 的 `ricc:orientation:v1` 保存 `portrait` 或 `landscape`。刷新或下次打开时沿用上次选择。浏览器禁止存储时仅在本页生效。
+
+竖屏保持文字正向，宽窗口中双列列表居中收窄。横屏在竖向窗口中将页面顺时针旋转 90°，在横向窗口中直接铺开。调整窗口大小或切换设备模拟时只调整排版，不改变已选方向。
 
 ## 点赞与刷新
 
@@ -25,7 +31,7 @@ npm run dev
 
 点击左下角分类开关上方的「创建动态」。说话人可直接输入，点「预设」选择角色会同时带入名字和头像，也可自选头像。Aa 切换署名颜色。在「封面」行切换「文字封面」或「图片封面」。文字封面支持输入标题并选用频道背景或自选背景，图片封面从设备选图。切换时会保留各自的内容。表情会插入正文光标处。输入标签后按回车确认，点击标签上的 × 可删除。
 
-左侧可切换「小卡」和「详情弹窗」。也可以点击小卡展开，点详情右上角的 × 返回。两种预览共用当前草稿和点赞状态。
+竖屏时预览在上、表单在下，横屏时预览在左、表单在右。预览区可切换「小卡」和「详情弹窗」。也可以点击小卡展开，点详情右上角的 × 返回。两种预览共用当前草稿和点赞状态。
 
 点击「下载 PNG」可直接选择下载小卡或详情弹窗，无需提前切换预览。小卡默认显示两行摘要，打开「显示全文」可导出完整正文。详情图保留弹窗比例和当前滚动位置，背景使用当前封面的模糊效果。
 
@@ -39,15 +45,15 @@ npm run dev
 
 ## 手动更新
 
-1. 在项目根目录新建已被 Git 忽略的 .dev.vars，写入一行 `ADMIN_SECRET=自行生成的随机长密码`，替换示例值后重启。也可以直接设置同名环境变量。未配置时管理入口关闭。
-2. 在实际启动地址后加上 `/admin` 打开管理页，浏览器弹窗中输入用户名 `admin` 和上述密码。线上只应通过 HTTPS 使用。
-3. 粘贴有效的频道 accessToken，可带 Bearer 前缀。此处不接收整份抓包、游戏账号密码或 u8_token。点击同步，保持当前页打开，完成后刷新频道。
+1. 线上打开 [频道管理页](https://rhodes-communication.pages.dev/admin)，输入 Cloudflare Access 白名单里的邮箱，使用邮件中的一次性验证码登录。已登录的会话有效期为 24 小时。
+2. 本地开发时直接打开终端显示的地址并进入 /admin。本地只监听回环地址，数据和线上相互独立。两边都无需配置管理密码。
+3. 粘贴3. 粘贴有效的频道 accessToken，可带 Bearer 前缀。此处不接收整份抓包、游戏账号密码或 u8_token。点击同步，保持当前页打开，完成后刷新频道。
 
 Windows 上推荐先自动取令牌，再回到第 3 步粘贴。在仓库根目录运行 `python tools/watch_channel_token.py`（需要 Python 3.10+ 和 requirements.txt 中的 cryptography）。首次运行会生成并信任本地 CA，把系统代理临时指向 127.0.0.1:8088，只拦截 ak-webview.hypergryph.com；启动后进入 PC 游戏客户端打开频道（建议先启动监听器，游戏已运行则关闭频道重新进入），再回终端按回车，脚本输出 accessToken（含剩余有效期）并复制到剪贴板。输入 q 或 Ctrl+C 退出，退出时恢复原系统代理。一次性 CA 只在本机、只对该域名生效，不用时可 `python tools/watch_channel_token.py --uninstall-ca` 删除；异常中断后可用 `--restore` 恢复系统代理。监听器不把令牌写入日志或仓库，详见 [tools/README.md](tools/README.md)。
 
 不用监听器时，可将自备方式取得的 accessToken 粘贴到第 3 步，或运行 `python tools/sync_channel.py` 手动输入令牌更新仓库快照，update.py 可单独离线导入。以上为手动/备选流程，工具说明见 [tools/README.md](tools/README.md)。
 
-管理员密码与频道令牌用途不同。浏览器可能缓存管理员登录状态。频道令牌只在本次获取分页时使用，不写入浏览器存储、D1 或 R2。只向固定频道域名发送令牌，拒绝跳转，下载素材不带令牌。不要把真实凭据、.dev.vars 或网络记录提交到仓库。
+Access 身份用于进入管理页。频道令牌只在本次获取分页时使用，不写入浏览器存储、D1 或 R2。只向固定频道域名发送令牌，拒绝跳转，下载素材不带令牌。不要把真实凭据、.dev.vars 或网络记录提交到仓库。
 
 管理页逐页获取动态，随后每批检查 6 个素材。D1 的 stage 记录临时保存已清理的内容、游标和公开素材地址，仅用于一次同步。请勿多窗口同时操作。同步中断时重新发起即可，失败不发布半套数据，已经补齐的资源可复用。临时记录受 D1 单行大小限制，适用于当前小型频道。
 
@@ -59,20 +65,30 @@ Windows 上推荐先自动取令牌，再回到第 3 步粘贴。在仓库根目
 | --- | --- |
 | src/order.json、tools/build.mjs | 应用源码顺序、构建入口 |
 | src/channel-page.js、src/bootstrap.js | 主页、启动和查询缓存 |
+| src/providers.js、src/image/geometry.js | 方向偏好、视口旋转和频道缩放 |
+| src/creator/ | 方向切换按钮、创建与编辑动态、预览和 PNG 下载 |
 | src/feed/、src/detail/、src/posts/ | 双列列表、详情、动态转换与收藏 |
 | src/music/、src/image/、src/text/ | 音乐、图片、表情与富文本 |
 | src/channel.js | window.channel 数据接口、IndexedDB 作品读写、列表混排与点赞 |
-| src/vendor/runtime.js、public/ | 原包运行时、动态代码块、React、字体与静态素材 |
+| src/vendor/runtime.js、public/ | 原包运行时、动态代码块、React、字体、静态素材和 Pages 转发入口 |
 | worker/index.ts、data.ts、media.ts | 同源 JSON 和媒体读取，支持音频范围响应 |
 | worker/admin.html、admin.ts、sync.ts、upstream.ts | 管理页、鉴权、合并与上游获取 |
 | worker/schema.sql、tools/seed.mjs | 初始化 D1 结构及本地快照 |
 
 源码由本地化的官方 m114Lb9F2RNzXrZy 构建包恢复。缺少原始 Source Map，部分局部变量与第三方模块仍为压缩名称。src/order.json 列出的脚本共享原闭包，按顺序拼回运行时的 CHANNEL_SOURCE 标记。新增文件要加入列表，注意共享作用域内的名称。保留编译后的 JSX 调用和原始样式顺序。参照 [原版基准](BASELINE.md) 查看对照方式。
 
+public/assets/fonts/SourceHanSansCN-Bold.woff2 已对 WOFF2 内部数据做无损 Brotli 重压缩，避免 Pages 沿用首次上传时被截断的缓存。解压后的字体数据与原文件逐字节相同。
+
 ## 构建
 
-`npm run build` 生成 dist/pages/ 和 dist/worker.js。前者只包含展示站静态文件，后者包含管理页及 API。使用 Miniflare 直接运行 Worker，通过 esbuild 打包后端。前端的创作模块由 esbuild 编译 JSX，原版脚本继续按原顺序拼接。可用 `npx tsc --noEmit` 检查 Worker 类型。
+`npm run build` 生成 dist/pages/ 和 dist/worker.js。前者包含静态文件和 Pages 转发入口，后者包含管理页及 API。使用 Miniflare 直接运行 Worker，通过 esbuild 打包后端。前端的创作模块由 esbuild 编译 JSX，原版脚本继续按原顺序拼接。可用 `npx tsc --noEmit` 检查 Worker 类型。
 
-后续云端部署时将 /data/*、/media/*、/admin 和 /admin/* 同源路由到 Worker，绑定 DB（D1）、MEDIA（R2）及 ADMIN_SECRET。云端数据库和素材需单独初始化。本地启动、构建均不会部署或修改云端。
+## Cloudflare 部署
 
-本项目包含官方程序和素材，仅供研究。未取得公开再分发授权，请在公开上线前确认许可范围。
+[频道首页](https://rhodes-communication.pages.dev/) 由 Pages 提供。Pages、独立 Worker、D1 和私有 R2 桶均命名为 `rhodes-communication`。根目录 wrangler.jsonc 只在 Pages 生产环境中绑定后台。public/_routes.json 选中 /data/*、/media/*、/admin 和 /admin/*，public/_worker.js 将原始请求交给 Worker。后台的 workers.dev 地址与预览地址均已关闭。
+
+安装 Wrangler 4 并登录对应账号后，在仓库根目录运行 `npm run deploy`。命令构建当前工作区，先更新 Worker，再上传 dist/pages 到 Pages 的 main 生产分支。不会推送 Git，也不会用本地快照覆盖线上 D1 或 R2。首次部署已从本地已发布的频道库初始化，后续更新数据使用线上管理页。本地启动、构建不会修改云端。
+
+Access 应用 `rhodes-communication-admin` 保护生产域名下 /admin 及其子路径。仅启用邮箱一次性验证码，管理员邮箱在 Access 的 Allow 策略中维护。新增域名时先配置相应的 Access 路径，再开放管理入口。更换应用或团队时同步更新 worker/wrangler.jsonc 的签发方和应用标识。详见 [后台说明](worker/README.md)。
+
+本项目包含官方程序和素材，仅供研究。未取得公开再分发授权，公开使用前请确认许可范围。

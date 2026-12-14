@@ -13,12 +13,35 @@
 .rc-launch:hover {transform:translateY(-.2rem)}
 .rc-launch:active {transform:scale(.94)}
 .rc-launch:disabled,.rc-launch:has(~ .kCvlBl) {opacity:0;pointer-events:none;visibility:hidden}
+/* 方向按钮与创建入口都在原频道内部，以旋转后的页面边缘定位。 */
+.rc-orientation {
+  position:fixed;z-index:152;right:calc(max(14px,3.25rem) + var(--safe-right,0px));
+  bottom:calc(max(14px,2.25rem) + var(--safe-bottom,0px));
+  display:grid;place-items:center;width:clamp(38px,4rem,50px);aspect-ratio:1;
+  padding:0;border:0;border-radius:50%;box-shadow:0 3px 12px #253b4226;
+  background:#fff;color:#202426;cursor:pointer;transition:transform .22s,opacity .2s
+}
+.rc-orientation svg {width:56%;transition:transform .3s cubic-bezier(.16,1,.3,1)}
+.rc-orientation[data-landscape=true] svg {transform:rotate(-90deg)}
+.rc-orientation:focus-visible {outline:2px solid #13cec8;outline-offset:3px}
+.rc-orientation:active {transform:scale(.92)}
+.rc-orientation:disabled {visibility:hidden;pointer-events:none}
+@media (hover:hover) {.rc-orientation:hover {transform:translateY(-2px)}}
+
+/* 原生 dialog 在浏览器顶层，不继承 body 的旋转。单独旋转并交换可用宽高，
+   使用独立的 rotate 和 translate，避免与入场、退场的 transform 动画相互覆盖。 */
 .rc-dialog {
+  container:creator / size;
   position:fixed; inset:0; margin:auto; padding:0; width:min(1080px,94vw); max-width:none;
   height:min(770px,93dvh); max-height:none; border:0; border-radius:22px;
   color:#22292c; background:white; overflow:hidden; font:15px/1.4 var(--font-medium),sans-serif;
   box-shadow:0 20px 90px #09141f38; user-select:text; text-align:left;
 }
+body[data-rotate="1"] .rc-dialog {
+  inset:50% auto auto 50%;margin:0;translate:-50% -50%;rotate:90deg;
+  width:min(1080px,94dvh);height:min(770px,93dvw)
+}
+body[data-rotate="1"] .rc-dialog:has(.rc-stage[data-view=detail]) {width:min(1520px,96dvh)}
 /* 原频道快速起步、缓慢停靠的曲线用于面板位移，短促回弹只用于小控件。 */
 .rc-dialog {
   --rise:cubic-bezier(.16,1,.3,1);--spring:cubic-bezier(.34,1.56,.64,1);
@@ -135,22 +158,30 @@
 .rc-dialog footer button:hover {filter:brightness(.95)}
 .rc-wait,.rc-dialog [role=alert] {padding:12px;text-align:center}
 .rc-dialog [role=alert] {color:#ad3723}
-@media (max-height:580px) {
+/* 表单按实际面板尺寸排版，横屏手机与旋转后的竖屏手机使用相同的左右分栏。 */
+@container creator (max-height:550px) {
   .rc-dialog header {padding:5px 16px;font-size:16px}
   .rc-stage,.rc-dialog footer,.rc-fields {padding:8px 14px}
+  .rc-stage {gap:7px}
+  .rc-dialog footer button {padding-block:9px}
+  .rc-row {margin-bottom:7px}
+  .rc-section {margin-top:10px;padding-top:10px}
 }
-@media (max-width:720px) and (orientation:portrait) {
-  .rc-launch {font-size:10px;gap:3px;padding:3px 6px 3px 3px;left:5px;bottom:calc(18rem + var(--safe-bottom,0px))}
-  .rc-launch span {font-size:13px;height:15px;width:15px}
-  .rc-layout {display:flex;flex-direction:column;overflow:auto}
-  .rc-stage,.rc-panel,.rc-fields {flex:none;overflow:visible}
-  .rc-panel {position:relative}
-  .rc-dialog footer {position:sticky;bottom:0;background:white;z-index:1}
-  .rc-stage {max-height:52dvh;gap:8px;padding:10px}
-  .rc-dialog footer {padding-inline:14px}
-  .rc-dialog:has(.rc-stage[data-view=detail]) {width:94vw}
+/* 竖屏时在宽显示器上也保持纵向编辑；窄屏按钮使用最小可读字号。 */
+@media (max-width:720px) {
+  body[data-orientation="portrait"] .rc-launch {
+    font-size:10px;gap:3px;padding:3px 6px 3px 3px;
+    left:calc(5px + var(--safe-left,0px));bottom:calc(18rem + var(--safe-bottom,0px))
+  }
+  body[data-orientation="portrait"] .rc-launch span {font-size:13px;height:15px;width:15px}
 }
-
+body[data-orientation="portrait"] .rc-dialog,
+body[data-orientation="portrait"] .rc-dialog:has(.rc-stage[data-view=detail]) {width:min(94vw,600px)}
+body[data-orientation="portrait"] .rc-layout {display:flex;flex-direction:column;overflow:auto}
+body[data-orientation="portrait"] :is(.rc-stage,.rc-panel,.rc-fields) {flex:none;overflow:visible}
+body[data-orientation="portrait"] .rc-panel {position:relative}
+body[data-orientation="portrait"] .rc-dialog footer {position:sticky;bottom:0;background:white;z-index:1;padding-inline:14px}
+body[data-orientation="portrait"] .rc-stage {max-height:55cqh;gap:8px;padding:10px}
 
 /* 本地作品右上角的操作位于原版透明点击层之上，不占用卡片正文。 */
 .rc-edit {
@@ -235,19 +266,19 @@ article .rc-edit:hover {transform:translateY(-1px)}
   .rc-edit {opacity:1;pointer-events:auto;transform:none;font-size:0;background:transparent}
   .rc-edit::before {content:"•••";font:1.1rem/1.35 Arial;color:#728487}
 }
-@media (max-width:900px) {
+@container creator (max-width:850px) {
   .rc-fields {padding:14px}
   .rc-row {gap:7px}
   .rc-fields .rc-color,.rc-fields .rc-toggle {padding:8px}
   .rc-speaker {padding:5px;gap:5px}
 }
-@media (max-width:370px) {
+@container creator (max-width:350px) {
   .rc-fields {padding:10px}
   .rc-row {gap:5px}
   .rc-speaker img {display:none}
 }
 @media (prefers-reduced-motion:reduce) {
-  .rc-launch,.rc-launch span,.rc-dialog[open],.rc-dialog::backdrop,.rc-dialog *,.rc-dialog *::before,.rc-edit {
+  .rc-orientation,.rc-orientation svg,.rc-launch,.rc-launch span,.rc-dialog[open],.rc-dialog::backdrop,.rc-dialog *,.rc-dialog *::before,.rc-edit {
     transition:none!important;animation:none!important
   }
 }

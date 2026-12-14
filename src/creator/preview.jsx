@@ -45,6 +45,8 @@ export function Preview({ post, emojis, username, card, panel, toggleLike, full 
   const [view, setView] = React.useState("card");
   const [width, setWidth] = React.useState(400);
   const expanded = view === "detail";
+  // 原版视口稍晚于浏览器更新根字号，切换设备模拟时即使弹窗尺寸未变也要重新测量。
+  const viewport = aq.PF();
   React.useLayoutEffect(() => {
     const stage = card.current.closest(".rc-stage");
     const observer = new ResizeObserver(() => {
@@ -52,16 +54,22 @@ export function Preview({ post, emojis, username, card, panel, toggleLike, full 
       // 隐藏层绝对定位，宽度包含两侧内边距。始终用当前可见视图计算缩放。
       const available = stage.querySelector('.rc-paper[aria-hidden="false"]').clientWidth - 2;
       if (available <= 0) return;
-      // 按官方小卡宽度和弹窗宽度分别等比缩放，保留原版的字号、行数和左右分栏。
+      // 竖屏的预览区随内容增高，按上限计算，避免调整缩放后反复触发布局。
+      // 横屏使用左栏实际高度。扣除切换按钮、间距和内边距，给取整留出两像素。
+      const style = getComputedStyle(stage);
+      const height = (parseFloat(style.maxHeight) || stage.clientHeight)
+        - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - parseFloat(style.rowGap)
+        - stage.querySelector(".rc-segments").offsetHeight - 2;
+      // 预留两行摘要和底栏的空间，不随每次输入改变字号。超长全文仍可在预览区滚动。
       const natural = rem * 36.875;
-      card.current.style.zoom = Math.min(426, available) / natural;
-      panel.current.style.zoom = available / (rem * 107.5);
+      const cardRatio = 1 / post.coverAspectRatio + .37;
+      card.current.style.zoom = Math.min(426, available, Math.max(120, height / cardRatio)) / natural;
+      panel.current.style.zoom = Math.min(available / 107.5, height / 49.875) / rem;
       setWidth(natural);
     });
     observer.observe(stage);
-    observer.observe(document.documentElement);
     return () => observer.disconnect();
-  }, []);
+  }, [post.coverAspectRatio, viewport.width, viewport.height]);
 
   // 只在切换视图或素材时过渡，不在输入时反复播放动画。
   React.useLayoutEffect(() => {

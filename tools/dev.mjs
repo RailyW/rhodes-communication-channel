@@ -6,27 +6,32 @@ import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
 import { build } from "./build.mjs";
 
-build();
-if (statSync(".dev.vars", { throwIfNoEntry: false }))
-  process.loadEnvFile(".dev.vars");
+// 开发环境与发布包分开写入。监听回调不把文件事件参数误传为输出路径。
+const output = "dist/dev";
+const pages = resolve(output, "pages");
+const rebuild = () => build(output);
+rebuild();
 const config = {
   modules: true,
-  scriptPath: "dist/worker.js",
+  scriptPath: resolve(output, "worker.js"),
   compatibilityDate: "2026-06-01",
   d1Databases: ["DB"],
   r2Buckets: ["MEDIA"],
   d1Persist: ".wrangler/d1",
   r2Persist: ".wrangler/r2",
-  bindings: { ADMIN_SECRET: process.env.ADMIN_SECRET || "" },
+  // 本地服务仅监听回环地址，并在下方严格校验 Host。该标记不写入线上配置。
+  bindings: { LOCAL_DEV: "1" },
 };
 const runtime = new Miniflare(config);
 await seed(runtime);
-watch("worker", async () => {
-  build();
+watch("worker", async (_, name) => {
+  // 忽略 Wrangler 的缓存、配置和说明文档，只有后台源码变动才需要重启运行时。
+  if (name && !/\.(ts|html)$/.test(name)) return;
+  rebuild();
   await runtime.setOptions(config);
 });
 for (const path of ["src", "public", "index.html"])
-  watch(path, { recursive: true }, build);
+  watch(path, { recursive: true }, rebuild);
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
@@ -66,11 +71,11 @@ const server = createServer(async (req, res) => {
     return;
   }
   const file = resolve(
-    "dist/pages",
+    pages,
     "." + (pathname === "/" ? "/index.html" : pathname),
   );
   if (
-    !file.startsWith(resolve("dist/pages") + sep) ||
+    !file.startsWith(pages + sep) ||
     !statSync(file, { throwIfNoEntry: false })?.isFile()
   )
     return res.writeHead(404).end();

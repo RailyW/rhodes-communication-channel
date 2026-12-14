@@ -198,9 +198,32 @@ let gW = {
     updateStore: gF.noop,
   },
   gH = (0, React.createContext)(gW);
+// 方向偏好只由右下角按钮修改。默认竖屏按浏览器正向显示，设备标识不参与判断。
+const orientationKey = "ricc:orientation:v1";
+function readLandscape() {
+  try {
+    return localStorage.getItem(orientationKey) === "landscape";
+  } catch {
+    return false;
+  }
+}
+
 var StoreProvider = (e) => {
-  let t,
-    { children: children } = e,
+  const [landscape, setLandscape] = React.useState(readLandscape);
+  // 页面和顶层 dialog 共用逻辑方向，data-rotate 仍只表示是否实际旋转了 90 度。
+  React.useLayoutEffect(() => {
+    document.body.dataset.orientation = landscape ? "landscape" : "portrait";
+  }, [landscape]);
+
+  function toggleOrientation() {
+    setLandscape(!landscape);
+    try {
+      localStorage.setItem(orientationKey, landscape ? "portrait" : "landscape");
+    } catch {
+      // 浏览器禁止保存站点数据时，本次页面仍能切换。
+    }
+  }
+  let { children: children } = e,
     [r, i] = (0, React.useReducer)(
       (e, t) =>
         (0, gF.isEmpty)(t)
@@ -236,11 +259,13 @@ var StoreProvider = (e) => {
     value: {
       store: r,
       updateStore: i,
+      landscape,
+      toggleOrientation,
     },
     children: (0, jsxRuntime.jsx)(aq.Oi, {
-      inRotate:
-        ((t = window.navigator.userAgent),
-        !!/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(t) && void 0),
+      // 原版视口组件收到 false 时保持正向，undefined 时根据窗口宽高自动适配横屏。
+      // 复用它对点击坐标、滚动、3D 背景及安全区的处理，窗口变化时无需重载。
+      inRotate: landscape ? undefined : false,
       children: (0, jsxRuntime.jsx)(gq, {
         children: (0, jsxRuntime.jsx)(od.Td, {
           children: (0, jsxRuntime.jsx)(a8, {

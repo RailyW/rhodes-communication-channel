@@ -82,6 +82,21 @@ export function EditButton({ item }) {
   )}>编辑 / 下载</button>;
 }
 
+// 固定在频道的右下角，跟随原版视口旋转。图标与无障碍名称都指向下一次操作。
+function OrientationButton({ disabled }) {
+  const { landscape, toggleOrientation } = React.useContext(gH);
+  const label = landscape ? "切换竖屏" : "切换横屏";
+  return <button className="rc-orientation" disabled={disabled} onClick={toggleOrientation}
+    aria-label={label} title={label} data-landscape={landscape}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="4" y="7" width="16" height="10" rx="2.2"/>
+      <path d="M17 11v2"/>
+      <path stroke="#079f9b" d="M4 4a11 11 0 0 1 13.5-1M17.5 1v2.5H15M20 20a11 11 0 0 1-13.5 1M6.5 23v-2.5H9"/>
+    </svg>
+  </button>;
+}
+
 // 未发布的草稿只在当前页保留，已发布的作品从本机 IndexedDB 恢复。
 export function Editor({ disabled, emojis, username, onCreated }) {
   const modal = React.useRef(null);
@@ -228,6 +243,7 @@ export function Editor({ disabled, emojis, username, onCreated }) {
   const needsImage = draft?.type === "pic" && !draft.picture;
 
   return <>
+    <OrientationButton disabled={disabled}/>
     <button className="rc-launch" disabled={disabled} onClick={() => start()}>
       <span aria-hidden="true">＋</span>创建动态
     </button>

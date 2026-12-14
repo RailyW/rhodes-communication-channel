@@ -1,7 +1,10 @@
 export interface Env {
   DB: D1Database;
   MEDIA: R2Bucket;
-  ADMIN_SECRET?: string;
+  // 正式部署由 Access 签发身份，本地 Miniflare 单独传入开发标记。
+  ACCESS_ISSUER?: string;
+  ACCESS_AUD?: string;
+  LOCAL_DEV?: string;
 }
 
 export async function posts(db: D1Database) {

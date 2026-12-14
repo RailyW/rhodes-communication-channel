@@ -2,9 +2,13 @@
 
 日常开发使用仓库根目录的 npm run dev。build.mjs 构建页面和 Worker，dev.mjs 提供同源本地服务，seed.mjs 首次导入快照。手动同步使用 /admin，详见根目录 README。
 
-构建时逐文件复制 public 下的静态资源，确保 Windows 上已有 dist 目录时也可重复构建。运行 npm run dev 后，服务从 5173 开始尝试监听，端口被占用时依次递增。请使用终端打印的地址。
+开发服务使用 dist/dev/，正式构建使用 dist/pages/ 和 dist/worker.js，避免文件重建时覆盖正在上传的产物。构建时逐文件复制 public 下的静态资源，确保 Windows 上已有 dist 目录时也可重复构建。运行 npm run dev 后，服务从 5173 开始尝试监听，端口被占用时依次递增。请使用终端打印的地址。dev.mjs 仅在本机回环地址提供管理入口，不加载管理密码。线上由 Cloudflare Access 保护管理页，本地开发标记不会随构建发布。
 
 update.py 写入 data/posts.json 时将所有动态的 isFavorited 统一设为 false，包含本轮未更新的旧动态。保留 likedBy 中的公开角色，仅由浏览器决定访客是否点过赞。
+
+## 发布
+
+build.mjs 将 public/_worker.js、public/_routes.json 和页面资源复制到 dist/pages，将 worker/index.ts 与依赖打包为 dist/worker.js。根目录执行 `npm run deploy` 先发布独立 Worker，再部署 Pages。seed.mjs 仅在本地开发库首次启动时写入数据，不参与线上部署。
 
 ## 创作面板构建
 

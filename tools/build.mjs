@@ -5,25 +5,27 @@ import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } fro
 
 // Windows 上用 cpSync 递归覆盖已有目录时，Node 22.21.1 可能直接退出。
 // 按原目录结构逐文件复制，确保重复构建和开发期间刷新都能正常执行。
-function copyPublic() {
+function copyPublic(pages) {
   const entries = readdirSync("public", { recursive: true, withFileTypes: true });
   for (const entry of entries) {
     if (!entry.isFile()) continue;
     // 只保留 public 下的相对路径，避免输出目录多出一层 public。
     const source = join(entry.parentPath, entry.name);
-    const target = join("dist/pages", relative("public", source));
+    const target = join(pages, relative("public", source));
     mkdirSync(dirname(target), { recursive: true });
     copyFileSync(source, target);
   }
 }
 
 // 每次启动和源码变更时都生成静态页面与 Worker 包。
-export function build() {
-  mkdirSync("dist/pages", { recursive: true });
-  copyPublic();
-  copyFileSync("index.html", "dist/pages/index.html");
+// 开发服务使用独立目录，避免文件监听重新构建时覆盖 Wrangler 正在上传的资源。
+export function build(output = "dist") {
+  const pages = join(output, "pages");
+  mkdirSync(pages, { recursive: true });
+  copyPublic(pages);
+  copyFileSync("index.html", join(pages, "index.html"));
   for (const file of ["style.css", "channel.js"])
-    copyFileSync("src/" + file, "dist/pages/" + file);
+    copyFileSync("src/" + file, join(pages, file));
   // 保留原包闭包及初始化顺序，不再压缩、摇树或改写 JSX 调用。
   const read = (file) => readFileSync("src/" + file, "utf8");
   // 将创作面板编译到原有闭包中，直接使用同一份 React、卡片组件和数据模型。
@@ -34,7 +36,7 @@ export function build() {
     globalName: "ChannelCreator",
     write: false,
   }).outputFiles[0].text;
-  copyFileSync("src/creator/style.css", "dist/pages/creator.css");
+  copyFileSync("src/creator/style.css", join(pages, "creator.css"));
   const source = creator + "\n" + JSON.parse(read("order.json"))
     .map((name) => read(name + ".js"))
     .join("\n");
@@ -42,13 +44,13 @@ export function build() {
     "/* CHANNEL_SOURCE */",
     () => source,
   );
-  writeFileSync("dist/pages/app.js", script);
+  writeFileSync(join(pages, "app.js"), script);
   buildSync({
     entryPoints: ["worker/index.ts"],
     bundle: true,
     loader: { ".html": "text" },
     format: "esm",
-    outfile: "dist/worker.js",
+    outfile: join(output, "worker.js"),
   });
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) build();
