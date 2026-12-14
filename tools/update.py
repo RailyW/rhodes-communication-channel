@@ -253,6 +253,9 @@ def main(rows=None):
             order.extend(ids)
         posts = {key: posts[key] for key in [*order, *posts]}
     missing = fill(sources)
+    # 公开快照不保留导入账号的点赞，包括本次未更新的历史动态。
+    for post in posts.values():
+        post['isFavorited'] = False
     write('posts', {'posts': list(posts.values()), 'nextCursor': None, 'hasMore': False})
     write('authors', [{'name': name, 'avatars': paths} for name, paths in authors.items()])
     write('emojis', emojis)

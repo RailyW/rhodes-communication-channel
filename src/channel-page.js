@@ -285,8 +285,8 @@ var ChannelPage = function () {
         isLoading: isLoading,
         isRefetching: isRefetching,
       } = postQuery,
-      { isLoading: en, refetch: refetch } = categoryQuery,
-      { error: ei, isLoading: eo, refetch: ea } = emojiQuery,
+      { isLoading: en } = categoryQuery,
+      { error: ei, isLoading: eo } = emojiQuery,
       es = !canRequestContent && (null !== authMessage || null !== previewQuery.request),
       initialLoader = (function (e) {
         let {
@@ -507,7 +507,7 @@ var ChannelPage = function () {
           }
         );
       })(initialLoader.isReady && l, initialLoader.message),
-      { collectRefresh: collectRefresh, prepareCategoryChange: prepareCategoryChange } = (function (e) {
+      { prepareCategoryChange: prepareCategoryChange } = (function (e) {
         let {
             enabled: enabled,
             phase: phase,
@@ -520,8 +520,7 @@ var ChannelPage = function () {
           [u] = (0, React.useState)(() => new p4()),
           l = (0, React.useRef)(!1),
           c = (0, React.useRef)(null),
-          f = (0, React.useCallback)((e, t) => u.collect(e, t), [u]),
-          d = (0, React.useCallback)((e, t, n) => u.collectRefresh(e, t, p3(n)), [u]);
+          f = (0, React.useCallback)((e, t) => u.collect(e, t), [u]);
         return (
           (0, React.useEffect)(() => {
             var e;
@@ -540,7 +539,6 @@ var ChannelPage = function () {
           }, [u, feedbackRef, o, phase, successful]),
           {
             collectAuthors: f,
-            collectRefresh: d,
             prepareCategoryChange: (0, React.useCallback)(
               (e) => {
                 c.current = {
@@ -957,38 +955,8 @@ var ChannelPage = function () {
           "loading" === e && null !== a
         );
       })(categoryTransition.phase, canRequestContent && (isLoading || postQuery.isFetching), dispatchCategory),
-      refreshFeed = (0, React.useCallback)(async () => {
-        var e, t;
-        if (!canRequestContent)
-          return {
-            authors: [],
-          };
-        let [n] = await Promise.all([
-          refreshPosts(),
-          refetch({
-            throwOnError: !0,
-          }),
-          ea({
-            throwOnError: !0,
-          }),
-        ]);
-        ew();
-        let r = collectRefresh(
-          liveNotes,
-          null != (e = null == (t = n.pages[0]) ? void 0 : t.list) ? e : [],
-          categoryTransition.selectedCategory,
-        );
-        return (
-          dispatchCategory({
-            type: "refreshComplete",
-            category: categoryTransition.selectedCategory,
-            hasNewPosts: r.hasNewPosts,
-          }),
-          {
-            authors: r.authors,
-          }
-        );
-      }, [liveNotes, categoryTransition.selectedCategory, collectRefresh, canRequestContent, refreshPosts, refetch, ea, ew]),
+      // 原版 FeedScroll 将空作者列表映射为 latest。保留手势、回弹和提示，不重新请求数据。
+      refreshFeed = (0, React.useCallback)(async () => ({ authors: [] }), []),
       showUpdated = (0, React.useCallback)(() => {
         var e;
         null == (e = pullRefreshRef.current) ||

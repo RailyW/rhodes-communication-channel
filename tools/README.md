@@ -4,6 +4,8 @@
 
 构建时逐文件复制 public 下的静态资源，确保 Windows 上已有 dist 目录时也可重复构建。运行 npm run dev 后，服务从 5173 开始尝试监听，端口被占用时依次递增。请使用终端打印的地址。
 
+update.py 写入 data/posts.json 时将所有动态的 isFavorited 统一设为 false，包含本轮未更新的旧动态。保留 likedBy 中的公开角色，仅由浏览器决定访客是否点过赞。
+
 ## 创作面板构建
 
 build.mjs 将 src/creator/index.jsx 和 export.js 打成 ChannelCreator，放入原频道闭包中，共用页面 React 和 PostCard。创作样式另存为 dist/pages/creator.css，由 index.html 引用。dev.mjs 监听 src 下的修改，Worker 通过只读接口提供作者、背景等索引。无需额外安装前端依赖。

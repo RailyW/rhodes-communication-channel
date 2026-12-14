@@ -35,7 +35,7 @@ async function fetchPage(stage: Stage, token: string) {
       !Array.isArray(post.categories)
     )
       throw new SyncError("动态字段异常，保留原数据");
-    // 个人账户状态不公开，发布时沿用展示站原快照的收藏基准。
+    // 个人点赞仅由访客浏览器保存，不随公开内容同步。
     stage.items.push(
       clean({ ...post, isFavorited: false, isNew: false }, stage.sources),
     );
@@ -57,10 +57,7 @@ async function publish(env: Env, stage: Stage) {
     old = await posts(db);
   const previous = new Map(old.map((p) => [p.id, p]));
   const ordered = new Map<string, any>();
-  for (const p of stage.items) {
-    p.isFavorited = previous.get(p.id)?.isFavorited ?? false;
-    ordered.set(p.id, p);
-  }
+  for (const p of stage.items) ordered.set(p.id, p);
   let added = 0,
     updated = 0;
   for (const [id, p] of ordered) {

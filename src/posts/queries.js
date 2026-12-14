@@ -186,9 +186,8 @@ function hz() {
                 ).favorited !== r
               )
                 throw Error("favorite response does not match request");
-              (e.invalidateQueries(postKeys.list("favorites"), {
-                refetchType: "none",
-              }),
+              // 在「我的赞」里取消时，立即从本地快照重新筛选当前列表。
+              (e.invalidateQueries(postKeys.list("favorites")),
                 null == (o = i.onPersisted) || o.call(i, n, r));
             },
             rollback: (t, r, o) => {

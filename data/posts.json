@@ -90,7 +90,7 @@
       },
       "likedBy": [],
       "categories": [],
-      "isFavorited": true,
+      "isFavorited": false,
       "isNew": false
     },
     {
@@ -164,7 +164,7 @@
       },
       "likedBy": [],
       "categories": [],
-      "isFavorited": true,
+      "isFavorited": false,
       "isNew": false
     },
     {
@@ -193,7 +193,7 @@
       },
       "likedBy": [],
       "categories": [],
-      "isFavorited": true,
+      "isFavorited": false,
       "isNew": false
     },
     {
@@ -222,7 +222,7 @@
       },
       "likedBy": [],
       "categories": [],
-      "isFavorited": true,
+      "isFavorited": false,
       "isNew": false
     },
     {
@@ -251,7 +251,7 @@
       },
       "likedBy": [],
       "categories": [],
-      "isFavorited": true,
+      "isFavorited": false,
       "isNew": false
     }
   ],

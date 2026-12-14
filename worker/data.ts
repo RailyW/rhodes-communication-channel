@@ -8,7 +8,8 @@ export async function posts(db: D1Database) {
   const { results } = await db
     .prepare("SELECT payload FROM posts ORDER BY sort_order")
     .all<{ payload: string }>();
-  return results.map((row) => JSON.parse(row.payload));
+  // 兼容已导入的旧快照。公共响应和后续合并都不沿用任何账号的点赞。
+  return results.map((row) => ({ ...JSON.parse(row.payload), isFavorited: false }));
 }
 export async function metadata(db: D1Database, key: string) {
   const raw = await db

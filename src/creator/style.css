@@ -122,6 +122,9 @@
   padding:.1rem .6rem; font:1.04rem/1.32 var(--font-medium),sans-serif;
   color:#166966; background:#daf7f4; cursor:pointer;
 }
+/* 透明时把点击交给原版卡片，键盘导航到编辑按钮也会显现。 */
+.rc-edit {opacity:0;pointer-events:none;transform:translateY(-.32rem)}
+article:hover .rc-edit,.rc-edit:focus-visible {opacity:1;pointer-events:auto;transform:none}
 .rc-edit:hover {background:#29ddd7;color:#182e31}
 .rc-dialog :is(footer,header) button:disabled {cursor:progress;opacity:.6}
 
@@ -188,9 +191,14 @@
 .rc-dialog header .rc-close:hover {transform:rotate(90deg)}
 .rc-dialog footer button:hover:not(:disabled) {transform:translateY(-2px);box-shadow:0 5px 12px #2038361c}
 .rc-dialog footer button:disabled {cursor:default}
-.rc-launch span,.rc-edit {transition:transform .3s cubic-bezier(.16,1,.3,1),background .18s}
+.rc-launch span,.rc-edit {transition:transform .3s cubic-bezier(.16,1,.3,1),background .18s,opacity .18s}
 .rc-launch:hover span {transform:rotate(90deg)}
-.rc-edit:hover {transform:translateY(-1px)}
+article .rc-edit:hover {transform:translateY(-1px)}
+/* 触屏没有悬停，用省略号保留轻量入口，仍由同一按钮打开编辑器。 */
+@media (hover:none) {
+  .rc-edit {opacity:1;pointer-events:auto;transform:none;font-size:0;background:transparent}
+  .rc-edit::before {content:"•••";font:1.1rem/1.35 Arial;color:#728487}
+}
 @media (max-width:900px) {
   .rc-fields {padding:14px}
   .rc-row {gap:7px}
