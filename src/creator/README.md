@@ -13,9 +13,9 @@
 
 ## 方向和布局
 
-providers.js 从 localStorage 的 `ricc:orientation:v1` 读取方向，默认竖屏。上级 image/geometry.js 按方向计算频道根字号。入口和方向按钮跟随频道视口定位。原生 dialog 位于浏览器顶层，需要单独处理页面旋转。
+providers.js 从 localStorage 的 `ricc:orientation:v1` 读取方向，默认竖屏。上级 image/geometry.js 按方向计算频道根字号。入口和方向按钮相对 channel-stage 定位，和列表共用 viewport.js 提供的可见尺寸与旋转状态。原生 dialog 位于浏览器顶层，需要单独处理页面旋转。
 
-style.css 根据 body 的 `data-orientation` 选择竖屏上下排列或横屏左右分栏。只有 `data-rotate="1"` 时才旋转弹窗并交换可用宽高，表单按弹窗实际尺寸适配。preview.jsx 通过 ResizeObserver 重新计算预览缩放，导出尺寸独立于显示方向。
+style.css 根据 body 的 `data-orientation` 选择竖屏上下排列或横屏左右分栏。只有 `data-rotate="1"` 时才旋转弹窗并交换可用宽高，表单按弹窗实际尺寸适配。preview.jsx 监听频道视口与 ResizeObserver 的尺寸变化，重新计算预览缩放，导出尺寸独立于显示方向。
 
 验证时分别在桌面和移动模拟下首次打开，切换方向后刷新，再在弹窗打开时交换窗口宽高，检查预览、输入内容、关闭按钮和下载菜单。
 

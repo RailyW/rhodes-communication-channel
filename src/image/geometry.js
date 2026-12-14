@@ -685,7 +685,7 @@ function aU(e) {
     ],
   });
 }
-var aq = s(7044);
+// 将屏幕矩形转换为频道内的逻辑矩形，和下方的触点换算使用同一视口。
 function aW(e, t) {
   return t.inRotate
     ? {
@@ -1220,15 +1220,21 @@ function a6() {
 var a8 = (e) => {
   let { children: children } = e,
     [n, r] = (0, React.useState)(!1),
-    { width: width, height: height } = (0, aq.PF)(),
+    { width: width, height: height } = useChannelViewport(),
     { landscape } = React.useContext(gH);
   return (
     (0, React.useLayoutEffect)(() => {
       if (width <= 0 || height <= 0) return;
-      // 宽屏竖排时，把原双列内容区限制在约 86% 屏高的宽度内，背景仍铺满窗口。
-      // 横屏恢复频道原始的 16:9 缩放。共用根字号保证测量、动画与点击区域一致。
+      // 手机横屏常比游戏的 16:9 更宽。以详情面板和左右按钮作为边界，
+      // 横向保留 112rem，纵向保留 60rem，避免浏览器工具栏挤小整条信息流。
+      // 桌面保留原版比例，竖排继续收窄双列区。统一交给原字号函数更新测量和动画。
+      const compact = landscape && (height <= 540 || matchMedia("(pointer: coarse)").matches);
       const designWidth = landscape ? width : Math.min(width, height * 4 / 3);
-      (0, au.Z1)(designWidth, height, 16);
+      if (compact) {
+        (0, au.Z1)(width * 120 / 112, height * 67.5 / 60, 16);
+      } else {
+        (0, au.Z1)(designWidth, height, 16);
+      }
       r(!0);
     }, [height, width, landscape]),
     (0, jsxRuntime.jsx)(a4.Provider, {
@@ -1263,7 +1269,7 @@ function a9() {
             e.target === e.currentTarget && "opacity" === e.propertyName && r(!0);
           },
         }),
-        document.body,
+        channelStage,
       );
 }
 var a7 = "ZoIMzd";

@@ -45,8 +45,8 @@ export function Preview({ post, emojis, username, card, panel, toggleLike, full 
   const [view, setView] = React.useState("card");
   const [width, setWidth] = React.useState(400);
   const expanded = view === "detail";
-  // 原版视口稍晚于浏览器更新根字号，切换设备模拟时即使弹窗尺寸未变也要重新测量。
-  const viewport = aq.PF();
+  // 频道转向后即使弹窗尺寸未变，也要用新视口对应的根字号重新测量。
+  const viewport = useChannelViewport();
   React.useLayoutEffect(() => {
     const stage = card.current.closest(".rc-stage");
     const observer = new ResizeObserver(() => {

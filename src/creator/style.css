@@ -28,7 +28,7 @@
 .rc-orientation:disabled {visibility:hidden;pointer-events:none}
 @media (hover:hover) {.rc-orientation:hover {transform:translateY(-2px)}}
 
-/* 原生 dialog 在浏览器顶层，不继承 body 的旋转。单独旋转并交换可用宽高，
+/* 原生 dialog 在浏览器顶层，不继承频道容器的旋转。单独旋转并交换可用宽高，
    使用独立的 rotate 和 translate，避免与入场、退场的 transform 动画相互覆盖。 */
 .rc-dialog {
   container:creator / size;

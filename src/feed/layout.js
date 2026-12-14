@@ -130,7 +130,7 @@ function FeedLayout(e) {
       observeItem: observeItem,
       measureMissingItems: measureMissingItems,
     } = (function (e) {
-      let t = (0, aq.PF)(),
+      let t = useChannelViewport(),
         n = (0, React.useRef)(null),
         r = (0, React.useRef)(0),
         i = (0, React.useRef)(new Map()),

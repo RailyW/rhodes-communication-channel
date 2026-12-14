@@ -486,7 +486,7 @@ function sw(e) {
           }),
       ],
     }),
-    document.body,
+    channelStage,
   );
 }
 function s_() {

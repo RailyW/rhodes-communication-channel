@@ -527,7 +527,7 @@ function PostDetail(e) {
   }, []),
     (0, React.useEffect)(() => {
       var e;
-      "open" === detailPhase && (null == (e = K.current) || e.focus());
+      "open" === detailPhase && (null == (e = K.current) || e.focus({ preventScroll: true }));
     }, [detailPhase]));
   let eC = (0, React.useCallback)(() => {
     var e, t, n, r;
@@ -792,6 +792,6 @@ function PostDetail(e) {
           }),
       ],
     }),
-    document.body,
+    channelStage,
   );
 }

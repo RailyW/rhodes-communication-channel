@@ -32,14 +32,14 @@ function gB(e, t, n) {
     : s;
 }
 async function gU() {
-  let e = await (0, aq.ms)(!1);
+  let e = await s(7044).ms(false);
   return e.override ? e : null;
 }
 function gq(e) {
   let { children: children } = e,
     n = (0, React.useRef)(null),
     r = (0, React.useRef)(null),
-    { inRotate: inRotate, width: width, height: height } = (0, aq.PF)();
+    { inRotate: inRotate, width: width, height: height } = useChannelViewport();
   return (
     (0, React.useLayoutEffect)(() => {
       var e;
@@ -210,10 +210,6 @@ function readLandscape() {
 
 var StoreProvider = (e) => {
   const [landscape, setLandscape] = React.useState(readLandscape);
-  // 页面和顶层 dialog 共用逻辑方向，data-rotate 仍只表示是否实际旋转了 90 度。
-  React.useLayoutEffect(() => {
-    document.body.dataset.orientation = landscape ? "landscape" : "portrait";
-  }, [landscape]);
 
   function toggleOrientation() {
     setLandscape(!landscape);
@@ -262,10 +258,8 @@ var StoreProvider = (e) => {
       landscape,
       toggleOrientation,
     },
-    children: (0, jsxRuntime.jsx)(aq.Oi, {
-      // 原版视口组件收到 false 时保持正向，undefined 时根据窗口宽高自动适配横屏。
-      // 复用它对点击坐标、滚动、3D 背景及安全区的处理，窗口变化时无需重载。
-      inRotate: landscape ? undefined : false,
+    children: (0, jsxRuntime.jsx)(ChannelViewport, {
+      landscape,
       children: (0, jsxRuntime.jsx)(gq, {
         children: (0, jsxRuntime.jsx)(od.Td, {
           children: (0, jsxRuntime.jsx)(a8, {

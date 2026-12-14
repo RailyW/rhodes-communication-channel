@@ -3,6 +3,7 @@
   "i18n",
   "bridge/events",
   "startup",
+  "viewport",
   "scroll",
   "image/geometry",
   "image/transition",

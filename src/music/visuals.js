@@ -122,7 +122,7 @@ function ue(e) {
       onExited: onExited,
     } = e,
     { flags: flags, effectiveCapability: effectiveCapability } = ol(),
-    g = (0, aq.PF)(),
+    g = useChannelViewport(),
     [m, v] = (0, React.useReducer)(s1, "measuring"),
     [y, b] = (0, React.useState)(null),
     [w, _] = (0, React.useState)(null),
@@ -488,7 +488,7 @@ function ut(e) {
         }),
       }),
     }),
-    document.body,
+    channelStage,
   );
 }
 let un = "#62DBD2";
@@ -924,7 +924,7 @@ function ub(e) {
     y = (0, React.useRef)(0),
     [b, w] = (0, React.useState)(!1),
     [_, E] = (0, React.useState)(null),
-    { width: S, height: x, inRotate: inRotate } = (0, aq.PF)(),
+    { width: S, height: x, inRotate: inRotate } = useChannelViewport(),
     P = (0, React.useSyncExternalStore)(au.zq, au.ny, au.ny);
   return (
     (0, React.useLayoutEffect)(() => () => onReady(!1), [onReady]),
@@ -1263,7 +1263,7 @@ function ub(e) {
                 }),
               ],
             }),
-            document.body,
+            channelStage,
           ),
       ],
     })

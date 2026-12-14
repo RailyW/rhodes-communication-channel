@@ -927,7 +927,7 @@ let pT = s(6119),
         maxDistance: s,
         containerRef: d,
         scrollContainerRef: scrollContainerRef,
-        layoutViewport: (0, aq.PF)(),
+        layoutViewport: useChannelViewport(),
       });
     (0, React.useImperativeHandle)(
       t,

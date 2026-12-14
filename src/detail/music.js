@@ -254,7 +254,7 @@ function pf(e) {
     f = (0, React.useRef)(0),
     [d, h] = (0, React.useState)(!1),
     [p, g] = (0, React.useState)(null),
-    { width: width, height: height, inRotate: inRotate } = (0, aq.PF)(),
+    { width: width, height: height, inRotate: inRotate } = useChannelViewport(),
     b = (0, React.useSyncExternalStore)(au.zq, au.ny, au.ny),
     {
       root: root,
@@ -436,7 +436,7 @@ function pf(e) {
                 }),
               ],
             }),
-            document.body,
+            channelStage,
           ),
       ],
     })

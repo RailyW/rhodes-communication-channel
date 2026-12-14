@@ -558,7 +558,7 @@ function uU(e) {
     {
       flags: { coverFlip: h, backdropBlur: p },
     } = ol(),
-    g = (0, aq.PF)(),
+    g = useChannelViewport(),
     [m, v] = (0, React.useState)(!1),
     y = !!((null == backdropPrototype ? void 0 : backdropPrototype.applyToBackdrop) && m),
     [b, w] = (0, React.useReducer)(uL, "measuring"),
@@ -964,7 +964,7 @@ function ImageGallery(e) {
       onImageExposed: onImageExposed,
       onImageClick: onImageClick,
     } = e,
-    m = (0, aq.PF)(),
+    m = useChannelViewport(),
     [v, y] = (0, React.useState)(0),
     [b, w] = (0, React.useState)(controlsVisible);
   controlsVisible && !b && w(!0);
@@ -1305,7 +1305,7 @@ function ImageGallery(e) {
           }),
         ],
       }),
-      R && (0, a3.createPortal)(en, document.body),
+      R && (0, a3.createPortal)(en, channelStage),
       images.length > 1 &&
         A &&
         !q &&
@@ -1344,7 +1344,7 @@ function ImageGallery(e) {
               }),
             ],
           }),
-          document.body,
+          channelStage,
         ),
     ],
   });

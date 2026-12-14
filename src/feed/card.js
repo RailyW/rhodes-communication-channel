@@ -138,7 +138,7 @@ let PostCard = (0, React.memo)(function (e) {
       onLike: onLike,
       onOpen: onOpen,
     } = e,
-    f = (0, aq.PF)(),
+    f = useChannelViewport(),
     d = (0, React.useRef)(null),
     h = (0, React.useRef)(null),
     p = (0, React.useRef)(null),
@@ -152,7 +152,9 @@ let PostCard = (0, React.memo)(function (e) {
     x = {
       "--ratio-padding": "".concat(100 / Math.max(S, 0.01), "%"),
     },
-    O = "".concat(item.coverUrl, ":").concat(g),
+    // 跟图片组件用同一条实际请求地址作为状态键。站内 /media 和本地图片没有
+    // 多尺寸副本，方向切换只改变显示宽度，已解码的同一张图不会重复触发 load。
+    O = s(3518).ql(item.coverUrl, g, "compatible"),
     P = sH(m, O),
     k = (0, React.useCallback)(() => {
       var e, t, n, r, o, a, s;

@@ -88,7 +88,7 @@ function pz(e) {
     ea = (0, React.useRef)(null),
     [es, eu] = (0, React.useState)(!0);
   (!(function (e, t) {
-    let n = (0, aq.PF)(),
+    let n = useChannelViewport(),
       r = (0, React.useRef)(n);
     r.current = n;
     let i = n.width > 0 && n.height > 0,
