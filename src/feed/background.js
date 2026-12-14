@@ -350,6 +350,13 @@ function pz(e) {
         (0, jsxRuntime.jsxs)("div", {
           className: "".concat("RNt_xg", " ").concat(initialPageVisible ? "mhYSoZ" : ""),
           children: [
+            // 与分类入口共享可见性和转场锁；本地作品复用频道的查询刷新流程。
+            (0, jsxRuntime.jsx)(ChannelCreator.Editor, {
+              disabled: Boolean(selection) || categoryTransitioning,
+              emojis,
+              username,
+              onCreated: e.onCreated,
+            }),
             (0, jsxRuntime.jsx)(aU, {
               categories: categories,
               value: categoryTransition.selectedCategory,

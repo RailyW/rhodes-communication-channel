@@ -11,7 +11,7 @@ export default {
       return new Response(null, { status: 405 });
     if (path.startsWith("/media/"))
       return media(request, env.MEDIA, path.slice(1));
-    const key = /^\/data\/(posts|categories|emojis)\.json$/.exec(path)?.[1];
+    const key = /^\/data\/(posts|categories|emojis|authors|backgrounds)\.json$/.exec(path)?.[1];
     if (!key) return new Response(null, { status: 404 });
     const data =
       key === "posts"

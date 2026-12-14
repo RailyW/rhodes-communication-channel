@@ -595,6 +595,8 @@ var ChannelPage = function () {
           e.repeat ||
           e.isComposing ||
           e.defaultPrevented ||
+          // 编辑器打开时由原生对话框处理 Esc，避免触发频道退出动画。
+          document.querySelector(".rc-dialog[open]") ||
           selection ||
           (e.preventDefault(), backgroundMode ? setBackgroundMode(!1) : exitChannel());
       };
@@ -1202,6 +1204,12 @@ var ChannelPage = function () {
       onInitialColumnWidthChange: initialLoader.isReady || initialLoader.message ? void 0 : E,
       onToggleBackground: toggleBackground,
       onExit: exitChannel,
+      // 新作品已写入内存快照。返回全部列表并滚到顶部，详情沿用原有开合动画。
+      onCreated: async () => {
+        await queryClient.invalidateQueries(postKeys.lists());
+        if (categoryTransition.selectedCategory !== "all") changeCategory("all");
+        appRef.current?.scrollTo(0, 0);
+      },
       onCategoryChange: changeCategory,
       onRefresh: refreshFeed,
       onFeedTransitionEnd: finishFeedTransition,

@@ -2,6 +2,14 @@
 const snapshot = fetch('./data/posts.json', { cache: 'no-store' }).then(response => response.json());
 
 window.channel = {
+  // 只修改标签页中的对象，刷新后自动清空。图片和文字不写入服务器或浏览器存储。
+  async saveLocal(post) {
+    const data = await snapshot;
+    const index = data.posts.findIndex(item => item.id === post.id);
+    if (index < 0) data.posts.unshift(post);
+    else data.posts[index] = post;
+  },
+
   // 原版请求全部或收藏列表。返回副本，避免组件更新影响快照。
   async list({ category }) {
     const data = await snapshot;

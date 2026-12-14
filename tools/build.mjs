@@ -26,7 +26,16 @@ export function build() {
     copyFileSync("src/" + file, "dist/pages/" + file);
   // 保留原包闭包及初始化顺序，不再压缩、摇树或改写 JSX 调用。
   const read = (file) => readFileSync("src/" + file, "utf8");
-  const source = JSON.parse(read("order.json"))
+  // 将创作面板编译到原有闭包中，直接使用同一份 React、卡片组件和数据模型。
+  const creator = buildSync({
+    entryPoints: ["src/creator/index.jsx"],
+    bundle: true,
+    format: "iife",
+    globalName: "ChannelCreator",
+    write: false,
+  }).outputFiles[0].text;
+  copyFileSync("src/creator/style.css", "dist/pages/creator.css");
+  const source = creator + "\n" + JSON.parse(read("order.json"))
     .map((name) => read(name + ".js"))
     .join("\n");
   const script = read("vendor/runtime.js").replace(
