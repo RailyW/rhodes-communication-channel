@@ -2,6 +2,8 @@
 
 日常开发使用仓库根目录的 npm run dev。build.mjs 构建页面和 Worker，dev.mjs 提供同源本地服务，seed.mjs 首次导入快照。手动同步使用 /admin，详见根目录 README。
 
+构建时逐文件复制 public 下的静态资源，确保 Windows 上已有 dist 目录时也可重复构建。运行 npm run dev 后，服务从 5173 开始尝试监听，端口被占用时依次递增。请使用终端打印的地址。
+
 ## 自动取令牌（Windows）
 
 watch_channel_token.py 是本地 HTTPS 拦截监听器，可直接取得频道 accessToken。仅支持 Windows（依赖 WinINET 系统代理和当前用户证书存储），需要 Python 3.10+ 和 requirements.txt 中的 cryptography。在仓库根目录运行：

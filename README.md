@@ -11,14 +11,14 @@ npm ci
 npm run dev
 ```
 
-打开 [频道首页](http://127.0.0.1:5173/)。建议使用 Chrome 横屏并开启硬件加速。保存源码后刷新浏览器。Ctrl+C 停止服务。
+打开终端打印的地址，默认是 [频道首页](http://127.0.0.1:5173/)。如果 5173 已被占用，服务会自动尝试后续端口。建议使用 Chrome 横屏并开启硬件加速。保存源码后刷新浏览器。Ctrl+C 停止服务。
 
 首次启动会把仓库内的六份 JSON 和 media/ 导入本地 Miniflare 的 D1 和 R2。以后沿用 .wrangler/ 中的数据，手动同步不会修改仓库快照。需要重新导入时先停服，把 .wrangler/ 改名备份，再启动。不要直接将仓库根目录作为静态站点发布。
 
 ## 手动更新
 
 1. 在项目根目录新建已被 Git 忽略的 .dev.vars，写入一行 `ADMIN_SECRET=自行生成的随机长密码`，替换示例值后重启。也可以直接设置同名环境变量。未配置时管理入口关闭。
-2. 打开 [管理页](http://127.0.0.1:5173/admin)，浏览器弹窗中输入用户名 `admin` 和上述密码。线上只应通过 HTTPS 使用。
+2. 在实际启动地址后加上 `/admin` 打开管理页，浏览器弹窗中输入用户名 `admin` 和上述密码。线上只应通过 HTTPS 使用。
 3. 粘贴有效的频道 accessToken，可带 Bearer 前缀。此处不接收整份抓包、游戏账号密码或 u8_token。点击同步，保持当前页打开，完成后刷新频道。
 
 Windows 上推荐先自动取令牌，再回到第 3 步粘贴。在仓库根目录运行 `python tools/watch_channel_token.py`（需要 Python 3.10+ 和 requirements.txt 中的 cryptography）。首次运行会生成并信任本地 CA，把系统代理临时指向 127.0.0.1:8088，只拦截 ak-webview.hypergryph.com；启动后进入 PC 游戏客户端打开频道（建议先启动监听器，游戏已运行则关闭频道重新进入），再回终端按回车，脚本输出 accessToken（含剩余有效期）并复制到剪贴板。输入 q 或 Ctrl+C 退出，退出时恢复原系统代理。一次性 CA 只在本机、只对该域名生效，不用时可 `python tools/watch_channel_token.py --uninstall-ca` 删除；异常中断后可用 `--restore` 恢复系统代理。监听器不把令牌写入日志或仓库，详见 [tools/README.md](tools/README.md)。

@@ -39,8 +39,10 @@ const mime = {
   ".woff2": "font/woff2",
   ".glb": "model/gltf-binary",
 };
-createServer(async (req, res) => {
-  if (!["localhost:5173", "127.0.0.1:5173"].includes(req.headers.host))
+// 以实际监听端口校验 Host，首页和管理页始终使用同一个本地来源。
+const server = createServer(async (req, res) => {
+  const { port } = server.address();
+  if (![`localhost:${port}`, `127.0.0.1:${port}`].includes(req.headers.host))
     return res.writeHead(403).end();
   const origin = "http://" + req.headers.host;
   const { pathname } = new URL(req.url, origin);
@@ -78,4 +80,17 @@ createServer(async (req, res) => {
   );
   res.setHeader("Cache-Control", "no-store");
   createReadStream(file).pipe(res);
-}).listen(5173, "127.0.0.1", () => console.log("http://127.0.0.1:5173/"));
+});
+
+// Docker 或其他本地项目可能已占用默认端口。只对端口冲突重试，
+// 其他监听错误直接抛出，让终端保留完整的错误信息。
+let port = 5173;
+server.on("error", (error) => {
+  if (error.code !== "EADDRINUSE") throw error;
+  console.log(`端口 ${port} 已占用，尝试 ${port + 1}`);
+  server.listen(++port, "127.0.0.1");
+});
+server.once("listening", () => {
+  console.log(`http://127.0.0.1:${server.address().port}/`);
+});
+server.listen(port, "127.0.0.1");

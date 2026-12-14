@@ -1,13 +1,29 @@
 import { pathToFileURL } from "node:url";
 import { buildSync } from "esbuild";
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
+// Windows 上用 cpSync 递归覆盖已有目录时，Node 22.21.1 可能直接退出。
+// 按原目录结构逐文件复制，确保重复构建和开发期间刷新都能正常执行。
+function copyPublic() {
+  const entries = readdirSync("public", { recursive: true, withFileTypes: true });
+  for (const entry of entries) {
+    if (!entry.isFile()) continue;
+    // 只保留 public 下的相对路径，避免输出目录多出一层 public。
+    const source = join(entry.parentPath, entry.name);
+    const target = join("dist/pages", relative("public", source));
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(source, target);
+  }
+}
+
+// 每次启动和源码变更时都生成静态页面与 Worker 包。
 export function build() {
   mkdirSync("dist/pages", { recursive: true });
-  cpSync("public", "dist/pages", { recursive: true });
-  cpSync("index.html", "dist/pages/index.html");
+  copyPublic();
+  copyFileSync("index.html", "dist/pages/index.html");
   for (const file of ["style.css", "channel.js"])
-    cpSync("src/" + file, "dist/pages/" + file);
+    copyFileSync("src/" + file, "dist/pages/" + file);
   // 保留原包闭包及初始化顺序，不再压缩、摇树或改写 JSX 调用。
   const read = (file) => readFileSync("src/" + file, "utf8");
   const source = JSON.parse(read("order.json"))
